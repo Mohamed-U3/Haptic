@@ -8,15 +8,22 @@
 
 #include "config.h"
 #include "detector.h"
+#include "edge_impulse_detector.h"
 #include "haptic_protocol.h"
 #include "s3_uart_link.h"
 
 namespace {
 
-haptic::StubObjectDetector g_detector;
+#if HAPTIC_CAM_USE_EDGE_IMPULSE
+haptic::EdgeImpulseFomoDetector g_detector;
+#else
+haptic::StubObjectDetector g_detector(HAPTIC_CAM_MOCK_TEST != 0);
+#endif
+
 haptic::S3UartLink g_s3_link;
 bool g_camera_ready = false;
 uint32_t g_last_capture_ms = 0;
+uint32_t g_frame_count = 0;
 
 bool initCamera() {
     camera_config_t cfg{};
@@ -49,7 +56,8 @@ bool initCamera() {
         Serial.printf("[CAM] Camera init failed (0x%x)\n", err);
         return false;
     }
-    Serial.println("[CAM] OV2640 initialized.");
+    Serial.printf("[CAM] OV2640 initialized (RGB565 QVGA, PSRAM=%s).\n",
+                  psramFound() ? "YES" : "NO");
     return true;
 }
 
@@ -63,6 +71,14 @@ void setup() {
     g_s3_link.begin();
     g_camera_ready = initCamera();
     g_detector.begin();
+
+#if HAPTIC_CAM_USE_EDGE_IMPULSE
+    Serial.println("[CAM] Mode: Edge Impulse FOMO TinyML (offline object detection)");
+#elif HAPTIC_CAM_MOCK_TEST
+    Serial.println("[CAM] Mode: MOCK TEST (sending simulated detections to ESP32-S3 every 2.5s)");
+#else
+    Serial.println("[CAM] Mode: Idle stub (set HAPTIC_CAM_USE_EDGE_IMPULSE=1 or HAPTIC_CAM_MOCK_TEST=1)");
+#endif
 }
 
 void loop() {
@@ -77,8 +93,11 @@ void loop() {
         Serial.println("[CAM] Frame capture failed.");
         return;
     }
+    ++g_frame_count;
 
+    const uint32_t t0 = millis();
     const haptic::DetectionResult result = g_detector.detect(fb);
+    const uint32_t infer_ms = millis() - t0;
     esp_camera_fb_return(fb);
 
     if (result.found) {
@@ -88,6 +107,14 @@ void loop() {
         pkt.confidence_pct = result.confidence_pct;
         pkt.bbox_center_x = result.bbox_center_x;
         pkt.timestamp_ms = now;
-        g_s3_link.sendDetection(pkt);
+
+        const bool sent = g_s3_link.sendDetection(pkt);
+        Serial.printf("[CAM -> S3] Frame #%lu | %s (%u%%, x=%u) | infer=%lu ms | UART=%s\n",
+                      static_cast<unsigned long>(g_frame_count),
+                      haptic::objectClassToString(result.object),
+                      static_cast<unsigned>(result.confidence_pct),
+                      static_cast<unsigned>(result.bbox_center_x),
+                      static_cast<unsigned long>(infer_ms),
+                      sent ? "OK" : "FAIL");
     }
 }

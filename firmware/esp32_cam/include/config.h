@@ -37,6 +37,21 @@ constexpr uint32_t kS3UartBaud = 115200;
 // --- Inference Loop Timing ---
 constexpr uint32_t kInferenceIntervalMs = 500;
 
+// --- Object Detection Mode ---
+// Set to 1 after placing your exported Edge Impulse Arduino library in firmware/esp32_cam/lib/
+#ifndef HAPTIC_CAM_USE_EDGE_IMPULSE
+#define HAPTIC_CAM_USE_EDGE_IMPULSE 0
+#endif
+
+// When HAPTIC_CAM_USE_EDGE_IMPULSE is 0, set to 1 to cycle realistic mock detections
+// every 2.5 s so you can test the ESP32-CAM -> UART -> ESP32-S3 -> HapticTester.exe link.
+#ifndef HAPTIC_CAM_MOCK_TEST
+#define HAPTIC_CAM_MOCK_TEST 1
+#endif
+
+constexpr uint32_t kMockEmitIntervalMs = 2500;
+constexpr uint8_t kMinDetectionConfidencePct = 60;
+
 }  // namespace haptic::cam_config
 
 #endif  // HAPTIC_CAM_CONFIG_H
