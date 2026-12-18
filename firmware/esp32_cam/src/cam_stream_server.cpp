@@ -46,12 +46,15 @@ constexpr const char* kIndexHtml = R"rawliteral(
   <h1>Haptic ESP32-CAM Live Preview</h1>
   <p>Check lens focus, orientation, and headset lighting</p>
   <div class="card">
-    <img src="/stream" alt="ESP32-CAM MJPEG Stream" />
+    <img id="stream" alt="ESP32-CAM MJPEG Stream" />
     <div class="controls">
       <button onclick="fetch('/flash?on=1')">Flash LED ON</button>
       <button class="off" onclick="fetch('/flash?on=0')">Flash LED OFF</button>
     </div>
   </div>
+  <script>
+    document.getElementById('stream').src = 'http://' + window.location.hostname + ':81/stream';
+  </script>
 </body>
 </html>
 )rawliteral";
@@ -119,13 +122,13 @@ bool CamStreamServer::begin() {
         return false;
     }
 
-    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.server_port = 80;
-    config.ctrl_port = 32768;
+    httpd_config_t ui_cfg = HTTPD_DEFAULT_CONFIG();
+    ui_cfg.server_port = 80;
+    ui_cfg.ctrl_port = 32768;
 
-    httpd_handle_t server = nullptr;
-    if (httpd_start(&server, &config) != ESP_OK) {
-        Serial.println("[STREAM] ERROR: Failed to start HTTP server");
+    httpd_handle_t ui_server = nullptr;
+    if (httpd_start(&ui_server, &ui_cfg) != ESP_OK) {
+        Serial.println("[STREAM] ERROR: Failed to start HTTP UI server (port 80)");
         return false;
     }
 
@@ -134,19 +137,31 @@ bool CamStreamServer::begin() {
     index_uri.method = HTTP_GET;
     index_uri.handler = indexHandler;
 
-    httpd_uri_t stream_uri{};
-    stream_uri.uri = "/stream";
-    stream_uri.method = HTTP_GET;
-    stream_uri.handler = streamHandler;
-
     httpd_uri_t flash_uri{};
     flash_uri.uri = "/flash";
     flash_uri.method = HTTP_GET;
     flash_uri.handler = flashHandler;
 
-    httpd_register_uri_handler(server, &index_uri);
-    httpd_register_uri_handler(server, &stream_uri);
-    httpd_register_uri_handler(server, &flash_uri);
+    httpd_register_uri_handler(ui_server, &index_uri);
+    httpd_register_uri_handler(ui_server, &flash_uri);
+
+    // Run MJPEG stream on a dedicated port 81 server so /flash on port 80 is never blocked.
+    httpd_config_t stream_cfg = HTTPD_DEFAULT_CONFIG();
+    stream_cfg.server_port = 81;
+    stream_cfg.ctrl_port = 32769;
+
+    httpd_handle_t stream_server = nullptr;
+    if (httpd_start(&stream_server, &stream_cfg) != ESP_OK) {
+        Serial.println("[STREAM] ERROR: Failed to start MJPEG stream server (port 81)");
+        return false;
+    }
+
+    httpd_uri_t stream_uri{};
+    stream_uri.uri = "/stream";
+    stream_uri.method = HTTP_GET;
+    stream_uri.handler = streamHandler;
+
+    httpd_register_uri_handler(stream_server, &stream_uri);
 
     Serial.println("============================================================");
     Serial.println("[STREAM] ESP32-CAM Live Video Preview Ready!");
