@@ -1,11 +1,11 @@
 <div align="center">
 
 <!-- Animated Wave Header -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=210&section=header&text=HAPTIC&fontSize=72&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Assistive%20Wearable%20Navigation%20%26%20Safety%20System&descAlignY=62&descSize=18" width="100%" alt="Haptic Banner"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=210&section=header&text=HAPTIC&fontSize=72&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Assistive%20Wearable%20Navigation%20and%20Safety%20System&descAlignY=62&descSize=18" width="100%" alt="Haptic Banner"/>
 
 <!-- Animated Typing Subtitle -->
 <a href="https://github.com">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=900&color=00D4FF&center=true&vCenter=true&width=720&lines=3x+VL53L0X+ToF+Obstacle+Avoidance+%F0%9F%93%A1;MPU6050+Real-Time+Fall+%26+Accident+Detection+%F0%9F%9A%A8;ESP32-CAM+Vision+%2B+ESP-NOW+Wrist+Haptics+%E2%8C%9A;Empowering+Independence+for+the+Visually+Impaired+%E2%9C%A8" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=900&color=00D4FF&center=true&vCenter=true&width=720&lines=3x+VL53L0X+ToF+Obstacle+Avoidance+%F0%9F%93%A1;MPU6050+Real-Time+Fall+and+Accident+Detection+%F0%9F%9A%A8;ESP32-CAM+Vision+%2B+ESP-NOW+Wrist+Haptics+%E2%8C%9A;Empowering+Independence+for+the+Visually+Impaired+%E2%9C%A8" alt="Typing SVG" />
 </a>
 
 <br/>
