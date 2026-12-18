@@ -1,23 +1,25 @@
 # Haptic Firmware Documentation {#mainpage}
 
-Welcome to the technical documentation for **Haptic**, an assistive wearable system for blind and visually impaired users.
+Welcome to the technical documentation for **Haptic**, a multi-MCU assistive wearable system for blind and visually impaired users.
 
 ## Hardware Nodes
 
 1. **ESP32-S3 N16R8 Headset Hub** (`firmware/esp32_s3_hub`)
-   - Reads 3 × `VL53L0X` I2C Time-of-Flight sensors (Left `0x30`, Center `0x31`, Right `0x32`) using XSHUT address reassignment.
-   - Monitors an `MPU6050` IMU (`0x68`) with a 4-state fall/accident detection state machine (`haptic::FallDetectorLogic`).
-   - Receives framed `haptic::CamDetectionPacket` messages from the ESP32-CAM over UART.
+   - Reads 3 × `VL53L1X` I2C Time-of-Flight sensors (Left `0x30`, Center `0x31`, Right `0x32`) on a 100 kHz I2C bus using XSHUT address reassignment (`GPIO 4/5/6`).
+   - Monitors an `MPU6050` / `MPU6500` IMU (`0x68`) via a direct I2C driver (`haptic::FallDetector`) feeding a 4-state fall/accident detection state machine (`haptic::FallDetectorLogic`).
+   - Receives CRC-8 framed `haptic::CamDetectionPacket` messages from the ESP32-CAM over UART1 (`RX=GPIO 18`, `TX=GPIO 17`).
    - Dispatches prioritized `haptic::WatchAlertPacket` messages to the wrist unit over ESP-NOW.
+   - Streams 10 Hz `TELEM:` JSON telemetry and accepts interactive serial commands (`SCAN`, `REINIT_TOF`, `RESET_FALL`, `TEST_ALERT`) for the desktop hardware tester GUI (`tools/gui_tester/`).
 
 2. **ESP32-CAM Vision Node** (`firmware/esp32_cam`)
-   - Captures OV2640 frames and exposes the `haptic::IObjectDetector` interface for TinyML object recognition.
-   - Transmits CRC-8 framed detection packets over UART to the ESP32-S3 hub.
+   - Captures OV2640 RGB565 QVGA frames and exposes `haptic::IObjectDetector` with a ready-to-enable Edge Impulse FOMO TinyML adapter (`haptic::EdgeImpulseFomoDetector`) and a mock-detection UART test mode (`haptic::StubObjectDetector`).
+   - Transmits CRC-8 framed detection packets over UART2 (`TX=GPIO 14`, `RX=GPIO 15`) to the ESP32-S3 hub.
 
 3. **LILYGO T-Watch-2020 V3 Wrist Unit** (`firmware/twatch_2020_v3`)
    - Receives `haptic::WatchAlertPacket` alerts over ESP-NOW (`haptic::EspNowReceiver`).
-   - Drives haptic vibration patterns and I2S speaker announcements for nearby obstacles, recognized objects, and fall emergencies.
+   - Drives haptic vibration patterns and I2S speaker announcements/alarms for nearby obstacles, recognized objects, and fall emergencies.
 
-## Shared Protocol
+## Shared Protocol & Tools
 
-All three MCUs share `shared/haptic_protocol` (`haptic_protocol.h` and `haptic_framing.h`) to keep wire structures, enums, and CRC-8 UART framing synchronized.
+- **Shared Protocol** (`shared/haptic_protocol`): `haptic_protocol.h` and `haptic_framing.h` keep wire structs, enums, and CRC-8 UART framing synchronized across all 3 MCUs.
+- **Desktop Hardware Tester** (`tools/gui_tester` & `tools/release/HapticTester.exe`): Real-time Tkinter dashboard for verifying ToF distances, IMU/fall state, ESP32-CAM UART packets, and ESP-NOW TX status.

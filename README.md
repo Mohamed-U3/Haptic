@@ -155,8 +155,13 @@ Haptic/
 │   └── haptic_protocol/       # Shared binary packets, enums, and CRC-8 UART framing
 ├── firmware/
 │   ├── esp32_s3_hub/          # ESP32-S3 N16R8 hub firmware + native Unity tests
-│   ├── esp32_cam/             # ESP32-CAM vision node firmware
+│   ├── esp32_cam/             # ESP32-CAM vision node + Edge Impulse FOMO adapter
 │   └── twatch_2020_v3/        # LILYGO T-Watch-2020 V3 wrist feedback firmware
+├── tools/
+│   ├── gui_tester/            # Python Tkinter live hardware tester GUI
+│   ├── release/               # Standalone Windows HapticTester.exe release
+│   └── run_gui_tester.cmd     # One-click Windows launcher for the GUI tester
+├── HANDOFF.md                 # Complete project state & AI/developer handoff guide
 ├── Doxyfile                   # Doxygen configuration
 └── .clang-format              # Uniform C++17 formatting rules
 ```
