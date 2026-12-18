@@ -1,12 +1,11 @@
 /**
  * @file fall_detector.h
- * @brief MPU6050 hardware driver wrapping FallDetectorLogic.
+ * @brief Direct I2C IMU driver (MPU6050 / MPU6500 / MPU9250) wrapping FallDetectorLogic.
  */
 
 #ifndef HAPTIC_FALL_DETECTOR_H
 #define HAPTIC_FALL_DETECTOR_H
 
-#include <Adafruit_MPU6050.h>
 #include <stdint.h>
 
 #include "fall_logic.h"
@@ -14,31 +13,33 @@
 namespace haptic {
 
 /**
- * @brief Reads an MPU6050 over I2C and feeds samples into FallDetectorLogic.
+ * @brief Reads an MPU6050/MPU6500-compatible IMU over I2C and feeds FallDetectorLogic.
  */
 class FallDetector {
 public:
     /**
-     * @brief Initializes the MPU6050 sensor at config::kMpu6050I2cAddr.
-     * @return true if the MPU6050 was detected and configured.
+     * @brief Initializes the IMU at config::kMpu6050I2cAddr (+/-8g accel, +/-500 deg/s gyro).
+     * @return true if a supported IMU (WHO_AM_I 0x68/0x70/0x71/0x98) initialized cleanly.
      */
     bool begin();
 
     /**
-     * @brief Samples the MPU6050 and advances the fall detection state machine.
+     * @brief Samples the IMU and advances the fall detection state machine.
      * @param now_ms Current millis() timestamp.
      * @return Updated FallState.
      */
     FallState poll(uint32_t now_ms);
 
-    /** @brief Returns true if the MPU6050 initialized successfully. */
+    /** @brief Returns true if the IMU initialized successfully. */
     bool isOnline() const { return online_; }
 
     /** @brief Returns the latest FallState. */
     FallState state() const { return logic_.state(); }
 
 private:
-    Adafruit_MPU6050 mpu_;
+    static bool writeReg(uint8_t reg, uint8_t val);
+    static int readReg(uint8_t reg);
+
     FallDetectorLogic logic_;
     bool online_ = false;
 };

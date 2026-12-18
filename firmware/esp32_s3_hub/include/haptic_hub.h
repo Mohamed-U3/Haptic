@@ -33,6 +33,8 @@ public:
     void tick();
 
 private:
+    static void scanI2cBus(const char* stage_label);
+
     void dispatchAlert(AlertType type, uint8_t priority, DirectionZone dir,
                        ProximityZone prox, ObjectClass obj, uint8_t conf_pct,
                        FallState fall_state);

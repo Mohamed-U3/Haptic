@@ -5,7 +5,7 @@
 
 <!-- Animated Typing Subtitle -->
 <a href="https://github.com">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=900&color=00D4FF&center=true&vCenter=true&width=720&lines=3x+VL53L0X+ToF+Obstacle+Avoidance+%F0%9F%93%A1;MPU6050+Real-Time+Fall+and+Accident+Detection+%F0%9F%9A%A8;ESP32-CAM+Vision+%2B+ESP-NOW+Wrist+Haptics+%E2%8C%9A;Empowering+Independence+for+the+Visually+Impaired+%E2%9C%A8" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=900&color=00D4FF&center=true&vCenter=true&width=720&lines=3x+VL53L1X+ToF+Obstacle+Avoidance+%F0%9F%93%A1;MPU6050%2FMPU6500+Fall+and+Accident+Detection+%F0%9F%9A%A8;ESP32-CAM+Vision+%2B+ESP-NOW+Wrist+Haptics+%E2%8C%9A;Empowering+Independence+for+the+Visually+Impaired+%E2%9C%A8" alt="Typing SVG" />
 </a>
 
 <br/>
@@ -39,7 +39,7 @@
   <tr>
     <td align="center" width="33%">
       <h3>📡 3-Zone Obstacle Sensing</h3>
-      <p>Three <code>VL53L0X</code> I2C Time-of-Flight sensors (Left, Center, Right) measure distances up to 2 m with median filtering and directional hazard classification.</p>
+      <p>Three <code>VL53L1X</code> I2C Time-of-Flight sensors (Left, Center, Right) measure distances up to 4 m with median filtering and directional hazard classification.</p>
     </td>
     <td align="center" width="33%">
       <h3>🚨 Fall & Accident Guard</h3>
@@ -61,13 +61,13 @@ flowchart LR
     subgraph Headset["🎧 3D-Printed Smart Headset"]
         direction TB
         CAM["📷 ESP32-CAM\n(OV2640 + TinyML Interface)"]
-        TOF_L["📡 VL53L0X Left\nI2C 0x30"]
-        TOF_C["📡 VL53L0X Center\nI2C 0x31"]
-        TOF_R["📡 VL53L0X Right\nI2C 0x32"]
-        MPU["🧭 MPU6050 IMU\nI2C 0x68"]
+        TOF_L["📡 VL53L1X Left\nI2C 0x30"]
+        TOF_C["📡 VL53L1X Center\nI2C 0x31"]
+        TOF_R["📡 VL53L1X Right\nI2C 0x32"]
+        MPU["🧭 MPU6050/MPU6500\nI2C 0x68"]
         S3["⚡ ESP32-S3 N16R8\nMain Sensor & Alert Hub"]
 
-        TOF_L & TOF_C & TOF_R & MPU -->|400 kHz I2C + XSHUT| S3
+        TOF_L & TOF_C & TOF_R & MPU -->|100 kHz I2C + XSHUT| S3
         CAM -->|UART 115200 bps\nCRC-8 Framed Binary| S3
     end
 
@@ -91,7 +91,7 @@ Each microcontroller lives in its own self-contained **PlatformIO** project and 
 
 | Node | MCU / Board | Location | Key Responsibilities | Firmware |
 | :--- | :--- | :--- | :--- | :--- |
-| **Headset Hub** | `ESP32-S3 N16R8` (16 MB Flash / 8 MB OPI PSRAM) | 3D-Printed Headset | 3× `VL53L0X` ToF ranging, `MPU6050` fall detection, UART framing receiver, prioritized ESP-NOW transmitter | [`firmware/esp32_s3_hub`](firmware/esp32_s3_hub) |
+| **Headset Hub** | `ESP32-S3 N16R8` (16 MB Flash / 8 MB OPI PSRAM) | 3D-Printed Headset | 3× `VL53L1X` ToF ranging, `MPU6050/MPU6500` fall detection, UART framing receiver, prioritized ESP-NOW transmitter | [`firmware/esp32_s3_hub`](firmware/esp32_s3_hub) |
 | **Vision Node** | `AI-Thinker ESP32-CAM` (OV2640) | 3D-Printed Headset | Frame capture, modular `IObjectDetector` TinyML interface, CRC-8 framed UART transmitter | [`firmware/esp32_cam`](firmware/esp32_cam) |
 | **Wrist Unit** | `LILYGO T-Watch-2020 V3` | User Wrist | ESP-NOW alert receiver, directional vibration motor patterns, I2S speaker voice announcements | [`firmware/twatch_2020_v3`](firmware/twatch_2020_v3) |
 
@@ -99,15 +99,15 @@ Each microcontroller lives in its own self-contained **PlatformIO** project and 
 
 ## 🔌 ESP32-S3 Wiring Map
 
-All three `VL53L0X` sensors and the `MPU6050` share a single 400 kHz I2C bus. On boot, `TofArray` holds all `XSHUT` pins `LOW` and brings each sensor online one by one to assign unique I2C addresses (`0x30`, `0x31`, `0x32`).
+All three `VL53L1X` sensors and the `MPU6050/MPU6500` share a single 100 kHz I2C bus. On boot, `TofArray` holds all `XSHUT` pins `LOW` and brings each sensor online one by one to assign unique I2C addresses (`0x30`, `0x31`, `0x32`).
 
 | Signal | ESP32-S3 GPIO | Target Device / Pin | Details |
 | :--- | :---: | :--- | :--- |
-| **I2C SDA** | `GPIO 8` | 3× VL53L0X + MPU6050 `SDA` | Shared 400 kHz bus |
-| **I2C SCL** | `GPIO 9` | 3× VL53L0X + MPU6050 `SCL` | Shared 400 kHz bus |
-| **ToF Left XSHUT** | `GPIO 4` | VL53L0X #0 `XSHUT` | Reassigned to `0x30` |
-| **ToF Center XSHUT** | `GPIO 5` | VL53L0X #1 `XSHUT` | Reassigned to `0x31` |
-| **ToF Right XSHUT** | `GPIO 6` | VL53L0X #2 `XSHUT` | Reassigned to `0x32` |
+| **I2C SDA** | `GPIO 8` | 3× VL53L1X + IMU `SDA` | Shared 100 kHz bus |
+| **I2C SCL** | `GPIO 9` | 3× VL53L1X + IMU `SCL` | Shared 100 kHz bus |
+| **ToF Left XSHUT** | `GPIO 4` | VL53L1X #0 `XSHUT` | Reassigned to `0x30` |
+| **ToF Center XSHUT** | `GPIO 5` | VL53L1X #1 `XSHUT` | Reassigned to `0x31` |
+| **ToF Right XSHUT** | `GPIO 6` | VL53L1X #2 `XSHUT` | Reassigned to `0x32` |
 | **MPU6050 INT** | `GPIO 7` | MPU6050 `INT` | Optional interrupt (`0x68`) |
 | **CAM UART RX** | `GPIO 18` | ESP32-CAM `TX` (`GPIO 14`) | 115200 bps, 8N1 |
 | **CAM UART TX** | `GPIO 17` | ESP32-CAM `RX` (`GPIO 15`) | 115200 bps, 8N1 |

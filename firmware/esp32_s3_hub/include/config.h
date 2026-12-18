@@ -11,7 +11,7 @@
 namespace haptic::config {
 
 // --- I2C Bus & Sensor Addresses ---
-constexpr uint32_t kI2cClockHz = 400000;
+constexpr uint32_t kI2cClockHz = 100000;  ///< 100 kHz Standard Mode for reliable breadboard/wire runs.
 constexpr uint8_t kTofLeftI2cAddr = 0x30;
 constexpr uint8_t kTofCenterI2cAddr = 0x31;
 constexpr uint8_t kTofRightI2cAddr = 0x32;

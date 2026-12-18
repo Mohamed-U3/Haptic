@@ -1,6 +1,6 @@
 /**
  * @file tof_array.cpp
- * @brief Implementation of 3x VL53L0X Time-of-Flight sensor array with XSHUT address assignment.
+ * @brief Implementation of 3x VL53L1X Time-of-Flight sensor array with XSHUT address assignment.
  */
 
 #include "tof_array.h"
@@ -44,19 +44,20 @@ uint8_t TofArray::begin() {
     uint8_t initialized_count = 0;
     for (uint8_t i = 0; i < kTofSensorCount; ++i) {
         digitalWrite(kXshutPins[i], HIGH);
-        delay(15);
+        delay(20);
 
         sensors_[i].setBus(&Wire);
-        sensors_[i].setTimeout(100);
+        sensors_[i].setTimeout(150);
         if (sensors_[i].init()) {
             sensors_[i].setAddress(kTargetAddrs[i]);
-            sensors_[i].setMeasurementTimingBudget(33000);  // 33 ms fast budget
-            sensors_[i].startContinuous();
+            sensors_[i].setDistanceMode(VL53L1X::Long);
+            sensors_[i].setMeasurementTimingBudget(50000);  // 50 ms budget
+            sensors_[i].startContinuous(50);
             online_[i] = true;
             ++initialized_count;
-            Serial.printf("[ToF] %s sensor online at 0x%02X\n", kSensorNames[i], kTargetAddrs[i]);
+            Serial.printf("[ToF] %s VL53L1X online at 0x%02X\n", kSensorNames[i], kTargetAddrs[i]);
         } else {
-            Serial.printf("[ToF] WARNING: %s sensor failed to initialize!\n", kSensorNames[i]);
+            Serial.printf("[ToF] WARNING: %s VL53L1X failed to initialize!\n", kSensorNames[i]);
         }
     }
     return initialized_count;
@@ -68,9 +69,14 @@ void TofArray::poll() {
             filtered_mm_[i] = kDistanceInvalidMm;
             continue;
         }
+        if (!sensors_[i].dataReady()) {
+            continue;
+        }
 
-        uint16_t raw_mm = sensors_[i].readRangeContinuousMillimeters();
-        if (sensors_[i].timeoutOccurred() || raw_mm >= 8190) {
+        uint16_t raw_mm = sensors_[i].read(false);
+        if (sensors_[i].timeoutOccurred() ||
+            sensors_[i].ranging_data.range_status != VL53L1X::RangeValid ||
+            raw_mm == 0) {
             raw_mm = kDistanceInvalidMm;
         }
 

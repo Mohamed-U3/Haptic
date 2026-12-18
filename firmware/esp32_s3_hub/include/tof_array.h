@@ -1,12 +1,12 @@
 /**
  * @file tof_array.h
- * @brief Driver managing 3x VL53L0X I2C Time-of-Flight sensors via XSHUT address assignment.
+ * @brief Driver managing 3x VL53L1X I2C Time-of-Flight sensors via XSHUT address assignment.
  */
 
 #ifndef HAPTIC_TOF_ARRAY_H
 #define HAPTIC_TOF_ARRAY_H
 
-#include <VL53L0X.h>
+#include <VL53L1X.h>
 #include <stdint.h>
 
 #include "haptic_protocol.h"
@@ -15,7 +15,7 @@
 namespace haptic {
 
 /**
- * @brief Manages Left, Center, and Right VL53L0X sensors sharing one I2C bus.
+ * @brief Manages Left, Center, and Right VL53L1X sensors sharing one I2C bus.
  */
 class TofArray {
 public:
@@ -55,7 +55,7 @@ private:
 
     uint16_t median3(uint16_t a, uint16_t b, uint16_t c) const;
 
-    VL53L0X sensors_[kTofSensorCount];
+    VL53L1X sensors_[kTofSensorCount];
     bool online_[kTofSensorCount] = {false, false, false};
     uint16_t history_[kTofSensorCount][kFilterWindow] = {
         {kDistanceInvalidMm, kDistanceInvalidMm, kDistanceInvalidMm},

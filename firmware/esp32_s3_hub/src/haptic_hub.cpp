@@ -13,6 +13,88 @@
 
 namespace haptic {
 
+namespace {
+int readI2cReg8(uint8_t addr, uint8_t reg) {
+    Wire.beginTransmission(addr);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0) {
+        return -1;
+    }
+    if (Wire.requestFrom(addr, static_cast<uint8_t>(1)) != 1) {
+        return -1;
+    }
+    return Wire.read();
+}
+
+int readI2cReg16(uint8_t addr, uint16_t reg) {
+    Wire.beginTransmission(addr);
+    Wire.write(static_cast<uint8_t>(reg >> 8));
+    Wire.write(static_cast<uint8_t>(reg & 0xFF));
+    if (Wire.endTransmission(false) != 0) {
+        return -1;
+    }
+    if (Wire.requestFrom(addr, static_cast<uint8_t>(1)) != 1) {
+        return -1;
+    }
+    return Wire.read();
+}
+}  // namespace
+
+void HapticHub::scanI2cBus(const char* stage_label) {
+    Serial.println("------------------------------------------------------------");
+    Serial.printf("[I2C-SCAN] Scanning I2C bus (%s)...\n", stage_label);
+    Serial.println("[I2C-SCAN] Guide: 0x29 = uninitialized ToF sensor | 0x30/0x31/0x32 = Left/Center/Right ToF");
+    Serial.println("[I2C-SCAN]        0x68/0x69 = IMU (MPU6050/MPU6500) for fall detection");
+
+    uint8_t found = 0;
+    for (uint8_t addr = 1; addr < 127; ++addr) {
+        Wire.beginTransmission(addr);
+        const uint8_t err = Wire.endTransmission();
+        if (err == 0) {
+            const char* role = "Unknown I2C device";
+            if (addr == 0x29) {
+                role = "VL53L1X ToF at factory default address (will be reassigned via XSHUT)";
+            } else if (addr == config::kTofLeftI2cAddr) {
+                role = "Left VL53L1X ToF sensor (assigned via GPIO4 XSHUT)";
+            } else if (addr == config::kTofCenterI2cAddr) {
+                role = "Center VL53L1X ToF sensor (assigned via GPIO5 XSHUT)";
+            } else if (addr == config::kTofRightI2cAddr) {
+                role = "Right VL53L1X ToF sensor (assigned via GPIO6 XSHUT)";
+            } else if (addr == 0x68 || addr == 0x69) {
+                role = "IMU accelerometer/gyroscope (used for fall & accident detection)";
+            }
+
+            Serial.printf("[I2C-SCAN]   [OK] 0x%02X -> %s\n", addr, role);
+
+            if (addr == 0x29) {
+                const int id_l0x = readI2cReg8(0x29, 0xC0);
+                const int id_l1x = readI2cReg16(0x29, 0x010F);
+                const char* chip = (id_l1x == 0xEA)   ? "VL53L1X (up to 4m)"
+                                   : (id_l0x == 0xEE) ? "VL53L0X (up to 2m)"
+                                                      : "Other ST ToF";
+                Serial.printf("[I2C-SCAN]        Chip ID: %s (reg16 0x010F=0x%02X, reg8 0xC0=0x%02X)\n",
+                              chip, id_l1x & 0xFF, id_l0x & 0xFF);
+            } else if (addr == 0x68 || addr == 0x69) {
+                const int who = readI2cReg8(addr, 0x75);
+                const char* model = (who == 0x68)   ? "MPU6050"
+                                    : (who == 0x70) ? "MPU6500"
+                                    : (who == 0x71) ? "MPU9250"
+                                    : (who == 0x98) ? "MPU6050 clone"
+                                                    : "Unknown IMU";
+                Serial.printf("[I2C-SCAN]        WHO_AM_I (reg 0x75) = 0x%02X -> Detected %s\n",
+                              who & 0xFF, model);
+            }
+            ++found;
+        }
+    }
+    if (found == 0) {
+        Serial.println("[I2C-SCAN]   [!] No I2C devices responded. Check SDA=GPIO8, SCL=GPIO9, 3.3V, and GND.");
+    } else {
+        Serial.printf("[I2C-SCAN] Summary: %u I2C device(s) active on bus.\n", found);
+    }
+    Serial.println("------------------------------------------------------------");
+}
+
 void HapticHub::begin() {
     Serial.println("\n=== Haptic ESP32-S3 Headset Hub Boot ===");
 
@@ -21,8 +103,12 @@ void HapticHub::begin() {
                   pins::kI2cSda, pins::kI2cScl,
                   static_cast<unsigned long>(config::kI2cClockHz));
 
+    scanI2cBus("before ToF init");
+
     const uint8_t tof_count = tof_.begin();
-    Serial.printf("[Hub] VL53L0X sensors online: %u / %u\n", tof_count, kTofSensorCount);
+    Serial.printf("[Hub] VL53L1X sensors online: %u / %u\n", tof_count, kTofSensorCount);
+
+    scanI2cBus("after ToF init");
 
     fall_detector_.begin();
     cam_link_.begin();
@@ -33,7 +119,7 @@ void HapticHub::begin() {
     last_imu_poll_ms_ = now;
     last_prox_alert_ms_ = now;
     last_heartbeat_ms_ = now;
-    Serial.println("[Hub] Ready.");
+    Serial.println("[Hub] Ready. Zone guide: 2=Medium (<=1400mm), 3=Near (<=800mm), 4=Critical (<=400mm).");
 }
 
 void HapticHub::tick() {
