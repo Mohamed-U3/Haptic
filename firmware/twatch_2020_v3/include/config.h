@@ -1,6 +1,6 @@
 /**
  * @file config.h
- * @brief Hardware selection and feedback configuration for LILYGO T-Watch-2020 V3.
+ * @brief Hardware selection, haptic timings, and audio/UI settings for LILYGO T-Watch-2020 V3.
  */
 
 #ifndef HAPTIC_TWATCH_CONFIG_H
@@ -14,14 +14,15 @@
 
 namespace haptic::twatch_config {
 
-/** @brief Default vibration pulse duration for medium/near obstacle alerts (ms). */
-constexpr uint16_t kVibeShortMs = 120;
+// --- Speaker Audio Settings (MAX98357A over I2S) ---
+constexpr float kSpeakerGain = 1.6f;               ///< Output volume gain (0.0 .. 3.9).
+constexpr uint32_t kObjectSpeakCooldownMs = 2500;  ///< Min gap between spoken object alerts.
+constexpr uint32_t kProxBeepCooldownMs = 600;      ///< Min gap between proximity alarm beeps.
 
-/** @brief Vibration pulse duration for critical obstacle alerts (ms). */
-constexpr uint16_t kVibeCriticalMs = 300;
-
-/** @brief Vibration pulse duration for confirmed fall emergencies (ms). */
-constexpr uint16_t kVibeEmergencyMs = 600;
+// --- Display & Link Settings ---
+constexpr uint8_t kDisplayBrightness = 140;        ///< TFT backlight (0 .. 255).
+constexpr uint32_t kLinkTimeoutMs = 12000;         ///< Headset considered disconnected after 12 s.
+constexpr uint32_t kUiRefreshIntervalMs = 250;     ///< Periodic UI refresh rate.
 
 }  // namespace haptic::twatch_config
 

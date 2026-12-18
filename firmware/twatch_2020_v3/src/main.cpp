@@ -1,54 +1,60 @@
 /**
  * @file main.cpp
- * @brief Arduino entry point for the Haptic LILYGO T-Watch-2020 V3 wrist unit.
+ * @brief Arduino entry point for the Haptic LILYGO T-Watch-2020 V3 wrist feedback unit.
  */
 
 #include <Arduino.h>
 
+#include "audio_feedback.h"
 #include "config.h"
 #include "espnow_receiver.h"
+#include "haptic_feedback.h"
 #include "haptic_protocol.h"
+#include "watch_ui.h"
 
 namespace {
 
 TTGOClass* g_watch = nullptr;
 haptic::EspNowReceiver g_receiver;
+haptic::HapticFeedback g_haptics;
+haptic::AudioFeedback g_audio;
+haptic::WatchUi g_ui;
 
-void vibratePulse(uint16_t duration_ms) {
-    if (!g_watch || !g_watch->motor) {
-        return;
-    }
-    g_watch->motor->onec(duration_ms);
-}
+void handleAlert(const haptic::WatchAlertPacket& pkt, uint32_t now_ms) {
+    g_ui.onAlert(pkt, now_ms);
 
-void handleAlert(const haptic::WatchAlertPacket& pkt) {
     switch (pkt.type) {
         case haptic::AlertType::kFallEmergency:
-            Serial.println("[T-Watch] EMERGENCY: Fall detected! Triggering alarm.");
-            vibratePulse(haptic::twatch_config::kVibeEmergencyMs);
-            // Phase 3: Play emergency voice/alarm audio over I2S speaker (MAX98357A).
+            Serial.println("[T-Watch] EMERGENCY: Fall detected! Triggering SOS & alarm.");
+            g_haptics.play(haptic::HapticPattern::kFallEmergency, 255);
+            g_audio.playFallEmergencyAlarm();
             break;
 
-        case haptic::AlertType::kProximity:
+        case haptic::AlertType::kProximity: {
             Serial.printf("[T-Watch] Obstacle %s (zone=%u, L=%u C=%u R=%u mm)\n",
                           haptic::directionToString(pkt.direction),
                           static_cast<unsigned>(pkt.proximity_zone),
                           pkt.distances_mm[0], pkt.distances_mm[1], pkt.distances_mm[2]);
-            if (pkt.proximity_zone == haptic::ProximityZone::kCritical) {
-                vibratePulse(haptic::twatch_config::kVibeCriticalMs);
-            } else {
-                vibratePulse(haptic::twatch_config::kVibeShortMs);
-            }
-            break;
 
-        case haptic::AlertType::kObjectDetected:
+            const haptic::HapticPattern pat =
+                haptic::HapticFeedback::selectPattern(pkt.direction, pkt.proximity_zone, pkt.type);
+            g_haptics.play(pat, pkt.priority);
+            g_audio.playProximityBeep(pkt.proximity_zone, now_ms);
+            break;
+        }
+
+        case haptic::AlertType::kObjectDetected: {
             Serial.printf("[T-Watch] Object: %s (%u%%) on %s\n",
                           haptic::objectClassToString(pkt.object),
                           pkt.confidence_pct,
                           haptic::directionToString(pkt.direction));
-            vibratePulse(haptic::twatch_config::kVibeShortMs);
-            // Phase 3: Announce object class via I2S speaker TTS / pre-recorded WAV clips.
+
+            const haptic::HapticPattern pat =
+                haptic::HapticFeedback::selectPattern(pkt.direction, pkt.proximity_zone, pkt.type);
+            g_haptics.play(pat, pkt.priority);
+            g_audio.announceObject(pkt.object, pkt.direction, now_ms);
             break;
+        }
 
         case haptic::AlertType::kHeartbeat:
         default:
@@ -65,15 +71,26 @@ void setup() {
 
     g_watch = TTGOClass::getWatch();
     g_watch->begin();
-    g_watch->motor_begin();
 
+    g_haptics.begin(g_watch);
+    g_audio.begin(g_watch);
+    g_ui.begin(g_watch);
     g_receiver.begin();
+
+    // Startup confirmation chime + gentle pulse
+    g_haptics.play(haptic::HapticPattern::kCenterDouble, 100);
+    g_audio.speak("haptic ready");
 }
 
 void loop() {
+    const uint32_t now = millis();
+
     haptic::WatchAlertPacket pkt{};
     if (g_receiver.takeLatestAlert(pkt)) {
-        handleAlert(pkt);
+        handleAlert(pkt, now);
     }
-    delay(10);
+
+    g_haptics.tick(now);
+    g_ui.tick(now);
+    delay(5);
 }

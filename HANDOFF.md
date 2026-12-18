@@ -59,11 +59,11 @@ All three PlatformIO projects share the header-only binary protocol library at `
 - [x] **DevOps & Docs**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), and `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`).
 
 ### Remaining / Next Phases
-- [ ] **Phase 3 — LILYGO T-Watch-2020 V3** *(Up Next)*:
-  - Implement distinct haptic vibration patterns (Left / Center / Right / Critical / Fall Emergency) using the T-Watch DRV2605/motor driver.
-  - Implement I2S speaker (`MAX98357A`, `TTGO_TWatch_Library@^1.4.2`) spoken announcements for detected objects (`person`, `car`, `stairs`, `door`, `chair`, etc.) and audible proximity/fall alarms.
-  - Optional minimalist dark/high-contrast status UI on the T-Watch display (connection status, battery, last alert).
-- [ ] **Phase 2 Follow-Up — ESP32-CAM Improved Testing & TinyML Deployment** *(Planned after Phase 3)*:
+- [x] **Phase 3 — LILYGO T-Watch-2020 V3** *(Implemented & Built — Ready for Hardware Test)*:
+  - Non-blocking directional & urgency vibration pattern engine (`haptic_feedback.h/.cpp` on `MOTOR_PIN = GPIO 4`: Left 1 pulse, Center 2 pulses, Right 3 pulses, Critical rapid burst, Fall SOS).
+  - Offline I2S speaker (`MAX98357A` powered via `AXP202 LDO3`, `BCK=26, WS=25, DOUT=33`) with `ESP8266SAM` spoken object announcements (`"person left"`, `"stairs ahead"`, `"emergency, fall detected"`) + pitch-scaled proximity beeps & fall siren (`audio_feedback.h/.cpp`).
+  - Minimalist 240×240 high-contrast TFT status dashboard (`watch_ui.h/.cpp`: link state, battery %, Left/Center/Right ToF mm cards, detected object banner, red fall emergency banner).
+- [ ] **Phase 2 Follow-Up — ESP32-CAM Improved Testing & TinyML Deployment**:
   - Build a better camera testing workflow (e.g., live visual verification + real detection testing).
   - Train & export Edge Impulse FOMO model into `firmware/esp32_cam/lib/` and flip `HAPTIC_CAM_USE_EDGE_IMPULSE` to `1` in `firmware/esp32_cam/include/config.h`.
 - [ ] Connect the 3rd `VL53L1X` (Right, `GPIO 6` → `0x32`) and test all 3 ToF zones inside the 3D-printed headset.
