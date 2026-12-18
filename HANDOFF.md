@@ -59,10 +59,11 @@ All three PlatformIO projects share the header-only binary protocol library at `
 - [x] **DevOps & Docs**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), and `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`).
 
 ### Remaining / Next Phases
-- [x] **Phase 3 — LILYGO T-Watch-2020 V3** *(Implemented & Built — Ready for Hardware Test)*:
+- [x] **Phase 3 — LILYGO T-Watch-2020 V3** *(Hardware-Verified Live End-to-End)*:
   - Non-blocking directional & urgency vibration pattern engine (`haptic_feedback.h/.cpp` on `MOTOR_PIN = GPIO 4`: Left 1 pulse, Center 2 pulses, Right 3 pulses, Critical rapid burst, Fall SOS).
   - Offline I2S speaker (`MAX98357A` powered via `AXP202 LDO3`, `BCK=26, WS=25, DOUT=33`) with `ESP8266SAM` spoken object announcements (`"person left"`, `"stairs ahead"`, `"emergency, fall detected"`) + pitch-scaled proximity beeps & fall siren (`audio_feedback.h/.cpp`).
   - Minimalist 240×240 high-contrast TFT status dashboard (`watch_ui.h/.cpp`: link state, battery %, Left/Center/Right ToF mm cards, detected object banner, red fall emergency banner).
+  - Verified live receiving ESP-NOW alerts from ESP32-S3 + ESP32-CAM with audio, haptics, and UI working.
 - [ ] **Phase 2 Follow-Up — ESP32-CAM Improved Testing & TinyML Deployment**:
   - Build a better camera testing workflow (e.g., live visual verification + real detection testing).
   - Train & export Edge Impulse FOMO model into `firmware/esp32_cam/lib/` and flip `HAPTIC_CAM_USE_EDGE_IMPULSE` to `1` in `firmware/esp32_cam/include/config.h`.

@@ -17,7 +17,9 @@ Welcome to the technical documentation for **Haptic**, a multi-MCU assistive wea
 
 3. **LILYGO T-Watch-2020 V3 Wrist Unit** (`firmware/twatch_2020_v3`)
    - Receives `haptic::WatchAlertPacket` alerts over ESP-NOW (`haptic::EspNowReceiver`).
-   - Drives haptic vibration patterns and I2S speaker announcements/alarms for nearby obstacles, recognized objects, and fall emergencies.
+   - Drives non-blocking directional/urgency tactile pulses (`haptic::HapticFeedback`) on `GPIO 4`.
+   - Synthesizes 100% offline English spoken object announcements (`ESP8266SAM`) and pitch-scaled proximity/fall alarms over the `MAX98357A` I2S speaker (`haptic::AudioFeedback`).
+   - Renders a 240×240 high-contrast status dashboard (`haptic::WatchUi`) showing link status, battery %, live ToF distances, and emergency alerts.
 
 ## Shared Protocol & Tools
 
