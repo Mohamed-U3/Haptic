@@ -1,24 +1,22 @@
 /**
  * @file main.cpp
- * @brief Arduino entry point for the Haptic ESP32-CAM vision node.
+ * @brief Arduino entry point for the Haptic ESP32-CAM (cam_stream_test live preview mode).
  */
 
 #include <Arduino.h>
 #include <esp_camera.h>
 
+#include "cam_stream_server.h"
 #include "config.h"
-#include "detector.h"
-#include "haptic_protocol.h"
 #include "s3_uart_link.h"
 
 namespace {
 
-haptic::StubObjectDetector g_detector;
 haptic::S3UartLink g_s3_link;
+haptic::CamStreamServer g_stream_server;
 bool g_camera_ready = false;
-uint32_t g_last_capture_ms = 0;
 
-bool initCamera() {
+bool initCameraForStream() {
     camera_config_t cfg{};
     cfg.ledc_channel = LEDC_CHANNEL_0;
     cfg.ledc_timer = LEDC_TIMER_0;
@@ -39,9 +37,9 @@ bool initCamera() {
     cfg.pin_pwdn = haptic::cam_config::kPinPwdn;
     cfg.pin_reset = haptic::cam_config::kPinReset;
     cfg.xclk_freq_hz = 20000000;
-    cfg.pixel_format = PIXFORMAT_RGB565;
-    cfg.frame_size = FRAMESIZE_QVGA;
-    cfg.jpeg_quality = 12;
+    cfg.pixel_format = PIXFORMAT_JPEG;
+    cfg.frame_size = psramFound() ? FRAMESIZE_VGA : FRAMESIZE_QVGA;
+    cfg.jpeg_quality = psramFound() ? 12 : 16;
     cfg.fb_count = psramFound() ? 2 : 1;
 
     const esp_err_t err = esp_camera_init(&cfg);
@@ -49,7 +47,9 @@ bool initCamera() {
         Serial.printf("[CAM] Camera init failed (0x%x)\n", err);
         return false;
     }
-    Serial.println("[CAM] OV2640 initialized.");
+    Serial.printf("[CAM] OV2640 initialized (JPEG %s, PSRAM=%s).\n",
+                  psramFound() ? "VGA 640x480" : "QVGA 320x240",
+                  psramFound() ? "YES" : "NO");
     return true;
 }
 
@@ -58,36 +58,15 @@ bool initCamera() {
 void setup() {
     Serial.begin(115200);
     delay(250);
-    Serial.println("\n=== Haptic ESP32-CAM Vision Node Boot ===");
+    Serial.println("\n=== Haptic ESP32-CAM Live Preview Mode (cam_stream_test) ===");
 
     g_s3_link.begin();
-    g_camera_ready = initCamera();
-    g_detector.begin();
+    g_camera_ready = initCameraForStream();
+    if (g_camera_ready) {
+        g_stream_server.begin();
+    }
 }
 
 void loop() {
-    const uint32_t now = millis();
-    if (!g_camera_ready || (now - g_last_capture_ms) < haptic::cam_config::kInferenceIntervalMs) {
-        return;
-    }
-    g_last_capture_ms = now;
-
-    camera_fb_t* fb = esp_camera_fb_get();
-    if (!fb) {
-        Serial.println("[CAM] Frame capture failed.");
-        return;
-    }
-
-    const haptic::DetectionResult result = g_detector.detect(fb);
-    esp_camera_fb_return(fb);
-
-    if (result.found) {
-        haptic::CamDetectionPacket pkt{};
-        pkt.version = haptic::kProtocolVersion;
-        pkt.object = result.object;
-        pkt.confidence_pct = result.confidence_pct;
-        pkt.bbox_center_x = result.bbox_center_x;
-        pkt.timestamp_ms = now;
-        g_s3_link.sendDetection(pkt);
-    }
+    delay(100);
 }

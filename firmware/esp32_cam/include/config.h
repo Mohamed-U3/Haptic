@@ -37,6 +37,13 @@ constexpr uint32_t kS3UartBaud = 115200;
 // --- Inference Loop Timing ---
 constexpr uint32_t kInferenceIntervalMs = 500;
 
+// --- Onboard Flash LED (AI-Thinker ESP32-CAM) ---
+constexpr int kPinFlashLed = 4;
+
+// --- Live Preview Wi-Fi Access Point (cam_stream_test branch) ---
+constexpr const char* kPreviewApSsid = "Haptic-CAM";
+constexpr const char* kPreviewApPass = "12345678";
+
 }  // namespace haptic::cam_config
 
 #endif  // HAPTIC_CAM_CONFIG_H
