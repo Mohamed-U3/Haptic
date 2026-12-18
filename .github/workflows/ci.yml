@@ -1,0 +1,65 @@
+name: Firmware CI (PlatformIO Build & Unit Tests)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  unit-tests:
+    name: Native Unity Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Run native Unity tests
+        run: pio test -d firmware/esp32_s3_hub -e native
+
+  build-firmware:
+    name: Build ${{ matrix.project.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: ESP32-S3 Hub
+            dir: firmware/esp32_s3_hub
+            env: esp32_s3_n16r8
+          - name: ESP32-CAM
+            dir: firmware/esp32_cam
+            env: esp32cam
+          - name: LILYGO T-Watch-2020 V3
+            dir: firmware/twatch_2020_v3
+            env: twatch_2020_v3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: ${{ runner.os }}-pio-${{ hashFiles('firmware/**/platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build firmware
+        run: pio run -d ${{ matrix.project.dir }} -e ${{ matrix.project.env }}

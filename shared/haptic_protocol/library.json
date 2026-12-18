@@ -1,0 +1,14 @@
+{
+  "name": "haptic_protocol",
+  "version": "1.0.0",
+  "description": "Shared binary protocol, enums, and UART framing helpers for the Haptic assistive wearable system.",
+  "keywords": ["haptic", "esp32", "esp-now", "uart", "protocol"],
+  "authors": [
+    {
+      "name": "Haptic Team"
+    }
+  ],
+  "headers": ["haptic_protocol.h", "haptic_framing.h"],
+  "frameworks": "*",
+  "platforms": "*"
+}
