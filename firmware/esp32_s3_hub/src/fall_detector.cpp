@@ -85,6 +85,7 @@ bool FallDetector::begin() {
     }
 
     online_ = true;
+    who_am_i_ = static_cast<uint8_t>(who);
     Serial.printf("[IMU] %s (WHO_AM_I=0x%02X) online at 0x%02X\n",
                   model, who, config::kMpu6050I2cAddr);
     return true;
@@ -127,6 +128,7 @@ FallState FallDetector::poll(uint32_t now_ms) {
     sample.gyro_z_rads =
         (static_cast<float>(toInt16(raw[12], raw[13])) / kGyroLsbPerDegS) * kDegToRad;
 
+    last_sample_ = sample;
     return logic_.update(sample, now_ms);
 }
 

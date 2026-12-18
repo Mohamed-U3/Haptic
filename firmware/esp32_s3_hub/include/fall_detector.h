@@ -36,11 +36,22 @@ public:
     /** @brief Returns the latest FallState. */
     FallState state() const { return logic_.state(); }
 
+    /** @brief Returns the most recently sampled IMU accel/gyro values. */
+    const ImuSample& lastSample() const { return last_sample_; }
+
+    /** @brief Returns the detected IMU WHO_AM_I register byte (0 if offline). */
+    uint8_t whoAmI() const { return who_am_i_; }
+
+    /** @brief Resets the fall state machine back to kNormal. */
+    void resetState() { logic_.reset(); }
+
 private:
     static bool writeReg(uint8_t reg, uint8_t val);
     static int readReg(uint8_t reg);
 
     FallDetectorLogic logic_;
+    ImuSample last_sample_{};
+    uint8_t who_am_i_ = 0;
     bool online_ = false;
 };
 

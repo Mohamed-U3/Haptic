@@ -34,6 +34,8 @@ public:
 
 private:
     static void scanI2cBus(const char* stage_label);
+    void emitTelemetry();
+    void pollSerialCommands();
 
     void dispatchAlert(AlertType type, uint8_t priority, DirectionZone dir,
                        ProximityZone prox, ObjectClass obj, uint8_t conf_pct,
@@ -50,7 +52,13 @@ private:
     uint32_t last_imu_poll_ms_ = 0;
     uint32_t last_prox_alert_ms_ = 0;
     uint32_t last_heartbeat_ms_ = 0;
+    uint32_t last_telem_ms_ = 0;
     FallState last_fall_state_ = FallState::kNormal;
+    ObjectClass last_cam_obj_ = ObjectClass::kUnknown;
+    uint8_t last_cam_conf_ = 0;
+    DirectionZone last_cam_dir_ = DirectionZone::kCenter;
+    char cmd_buf_[48] = {};
+    uint8_t cmd_len_ = 0;
     uint16_t seq_num_ = 0;
 };
 

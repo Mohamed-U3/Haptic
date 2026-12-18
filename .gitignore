@@ -10,6 +10,11 @@ docs/html/
 docs/latex/
 docs/xml/
 
+# Python
+__pycache__/
+*.pyc
+.venv/
+
 # IDE & OS
 .vscode/
 .idea/
