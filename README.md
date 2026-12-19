@@ -92,8 +92,8 @@ Each microcontroller lives in its own self-contained **PlatformIO** project and 
 | Node | MCU / Board | Location | Key Responsibilities | Firmware |
 | :--- | :--- | :--- | :--- | :--- |
 | **Headset Hub** | `ESP32-S3 N16R8` (16 MB Flash / 8 MB OPI PSRAM) | 3D-Printed Headset | 3× `VL53L1X` ToF ranging, `MPU6050/MPU6500` fall detection, UART framing receiver, prioritized ESP-NOW transmitter | [`firmware/esp32_s3_hub`](firmware/esp32_s3_hub) |
-| **Vision Node** | `AI-Thinker ESP32-CAM` (OV2640) | 3D-Printed Headset | Frame capture, modular `IObjectDetector` TinyML interface, CRC-8 framed UART transmitter | [`firmware/esp32_cam`](firmware/esp32_cam) |
-| **Wrist Unit** | `LILYGO T-Watch-2020 V3` | User Wrist | ESP-NOW alert receiver, directional vibration motor patterns, I2S speaker voice announcements | [`firmware/twatch_2020_v3`](firmware/twatch_2020_v3) |
+| **Vision Node** | `AI-Thinker ESP32-CAM` (OV2640) | 3D-Printed Headset | Built-in offline ESP-DL person CNN + motion detector, Edge Impulse FOMO adapter, Wi-Fi live bounding-box Vision Inspector, CRC-8 UART TX | [`firmware/esp32_cam`](firmware/esp32_cam) |
+| **Wrist Unit** | `LILYGO T-Watch-2020 V3` | User Wrist | ESP-NOW alert receiver, directional vibration patterns, offline I2S voice alerts & low-battery alarm, latched fall alarm with side-button stop, 240×240 status UI | [`firmware/twatch_2020_v3`](firmware/twatch_2020_v3) |
 
 ---
 
@@ -118,9 +118,9 @@ All three `VL53L1X` sensors and the `MPU6050/MPU6500` share a single 100 kHz I2C
 | :--- | :---: | :---: | :--- |
 | 🟢 **Clear** | `> 2000 mm` | — | No alert |
 | 🔵 **Far** | `1401 – 2000 mm` | Low | Logged / standby |
-| 🟡 **Medium** | `801 – 1400 mm` | `120` | Short tactile pulse |
-| 🟠 **Near** | `401 – 800 mm` | `180` | Rapid directional warning |
-| 🔴 **Critical** | `≤ 400 mm` | `220` | Strong continuous vibration + alarm |
+| 🟡 **Medium** | `801 – 1400 mm` | `120` | Directional pulse + `"object left/front/right"` |
+| 🟠 **Near** | `401 – 800 mm` | `180` | Directional pulse + `"object left/front/right"` + beeps |
+| 🔴 **Critical** | `≤ 400 mm` | `220` | Strong burst + beep + `"stop, left/front/right"` |
 
 ---
 

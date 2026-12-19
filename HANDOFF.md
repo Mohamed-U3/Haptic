@@ -54,20 +54,19 @@ All three PlatformIO projects share the header-only binary protocol library at `
 ### Completed & Hardware-Verified
 - [x] Full Git monorepo with 3 standalone PlatformIO projects + `shared/haptic_protocol` (packed structs + CRC-8 UART framing).
 - [x] **ESP32-S3 Hub**: 3× `VL53L1X` XSHUT driver, `MPU6500/MPU6050` direct I2C fall detector, non-blocking CAM UART link, ESP-NOW transmitter, descriptive `scanI2cBus()`, 10 Hz `TELEM:` JSON stream, and serial commands (`SCAN`, `REINIT_TOF`, `RESET_FALL`, `TEST_ALERT`). Verified live on real hardware (2× VL53L1X + MPU6500 + ESP-NOW 122/122 OK).
-- [x] **ESP32-CAM**: OV2640 hardware verified via live MJPEG stream (`cam_stream_test`). Built-in 100% offline **ESP-DL `HumanFaceDetectMSR01` CNN + 32×24 motion obstacle detector** (`espdl_detector.h/.cpp`, default `HAPTIC_CAM_DETECTOR_MODE=0`), plus Edge Impulse FOMO adapter (`mode=1`) and Mock UART test mode (`mode=2`).
+- [x] **ESP32-CAM**: OV2640 hardware verified via live MJPEG stream (`cam_stream_test`). Built-in 100% offline **ESP-DL `HumanFaceDetectMSR01` CNN + 32×24 motion obstacle detector** (`espdl_detector.h/.cpp`, default `HAPTIC_CAM_DETECTOR_MODE=0`), **Wi-Fi Live Vision Inspector** (`cam_debug_web.h/.cpp`, SoftAP `Haptic-CAM`/`12345678` → `http://192.168.4.1/` with real-time green/orange bounding boxes, `/status` JSON, and Flash LED), plus Edge Impulse FOMO adapter (`mode=1`) and Mock UART test mode (`mode=2`).
 - [x] **Desktop Hardware Tester GUI**: `tools/gui_tester/haptic_tester.py`, `tools/run_gui_tester.cmd`, and standalone Windows release `tools/release/HapticTester.exe`.
 - [x] **DevOps & Docs**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), and `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`).
-
-### Remaining / Next Phases
 - [x] **Phase 3 — LILYGO T-Watch-2020 V3** *(Hardware-Verified Live End-to-End)*:
   - Non-blocking directional & urgency vibration pattern engine (`haptic_feedback.h/.cpp` on `MOTOR_PIN = GPIO 4`: Left 1 pulse, Center 2 pulses, Right 3 pulses, Critical rapid burst, Fall SOS).
-  - Offline I2S speaker (`MAX98357A` powered via `AXP202 LDO3`, `BCK=26, WS=25, DOUT=33`) with `ESP8266SAM` spoken object announcements (`"person left"`, `"stairs ahead"`, `"emergency, fall detected"`) + pitch-scaled proximity beeps & fall siren (`audio_feedback.h/.cpp`).
-  - Minimalist 240×240 high-contrast TFT status dashboard (`watch_ui.h/.cpp`: link state, battery %, Left/Center/Right ToF mm cards, detected object banner, red fall emergency banner).
-  - Verified live receiving ESP-NOW alerts from ESP32-S3 + ESP32-CAM with audio, haptics, and UI working.
-- [ ] **Phase 2 Follow-Up — ESP32-CAM Improved Testing & TinyML Deployment**:
-  - Build a better camera testing workflow (e.g., live visual verification + real detection testing).
-  - Train & export Edge Impulse FOMO model into `firmware/esp32_cam/lib/` and flip `HAPTIC_CAM_USE_EDGE_IMPULSE` to `1` in `firmware/esp32_cam/include/config.h`.
-- [ ] Connect the 3rd `VL53L1X` (Right, `GPIO 6` → `0x32`) and test all 3 ToF zones inside the 3D-printed headset.
+  - Offline I2S speaker (`MAX98357A` powered via `AXP202 LDO3`, `BCK=26, WS=25, DOUT=33`) with tuned `ESP8266SAM` (`SetSpeed(90)`, `SetPitch(60)`) speaking directional obstacles (`"object left/front/right"`, `"stop, left/front/right"`), camera detections (`"person left/front/right"`), low-battery chime + `"low battery"` (`<=20%`), and fall siren + `"emergency, fall detected"` (`audio_feedback.h/.cpp`).
+  - **Latched Fall Emergency Alarm**: repeats SOS vibration + siren + voice continuously until the user presses the physical side button (`AXP202 PEK` on `GPIO 35`), which immediately silences the alarm and speaks `"alarm off"`.
+  - Minimalist 240×240 high-contrast TFT status dashboard (`watch_ui.h/.cpp`: link dot, color-coded graphical battery bar + %, Left/Center/Right ToF mm cards, detected object banner, red `FALL DETECTED! / PRESS BTN TO STOP` banner, and red `LOW BATTERY` footer).
+
+### Optional Future Enhancements
+- [ ] Train & drop a custom multi-class Edge Impulse FOMO model into `firmware/esp32_cam/lib/` and set `HAPTIC_CAM_DETECTOR_MODE 1` in `firmware/esp32_cam/include/config.h`.
+- [ ] Connect the 3rd `VL53L1X` (Right, `GPIO 6` → `0x32`) and mount all headset electronics inside the 3D-printed enclosure.
+- [ ] Set `HAPTIC_CAM_WEB_DEBUG 0` in `firmware/esp32_cam/include/config.h` for headless battery-saving deployment, and lock `kTWatchPeerMac` in `firmware/esp32_s3_hub/include/config.h` to the T-Watch's STA MAC for unicast ESP-NOW.
 
 ---
 

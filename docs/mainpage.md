@@ -16,13 +16,15 @@ Welcome to the technical documentation for **Haptic**, a multi-MCU assistive wea
      - `0` *(default)*: `haptic::EspDlPersonMotionDetector` — 100% offline built-in `ESP-DL` `HumanFaceDetectMSR01` CNN for person detection + 32×24 frame-difference motion obstacle fallback.
      - `1`: `haptic::EdgeImpulseFomoDetector` — custom multi-class Edge Impulse FOMO TinyML adapter.
      - `2`: `haptic::StubObjectDetector` — mock-cycling UART pipeline tester.
+   - Optional Wi-Fi Live Vision Inspector (`haptic::CamDebugWeb`, `HAPTIC_CAM_WEB_DEBUG=1`) serving annotated bounding-box MJPEG video (port `81`), live JSON telemetry, and Flash LED controls (port `80`).
    - Transmits CRC-8 framed detection packets over UART2 (`TX=GPIO 14`, `RX=GPIO 15`) to the ESP32-S3 hub.
 
 3. **LILYGO T-Watch-2020 V3 Wrist Unit** (`firmware/twatch_2020_v3`)
    - Receives `haptic::WatchAlertPacket` alerts over ESP-NOW (`haptic::EspNowReceiver`).
    - Drives non-blocking directional/urgency tactile pulses (`haptic::HapticFeedback`) on `GPIO 4`.
-   - Synthesizes 100% offline English spoken object announcements (`ESP8266SAM`) and pitch-scaled proximity/fall alarms over the `MAX98357A` I2S speaker (`haptic::AudioFeedback`).
-   - Renders a 240×240 high-contrast status dashboard (`haptic::WatchUi`) showing link status, battery %, live ToF distances, and emergency alerts.
+   - Synthesizes 100% offline English voice alerts (`ESP8266SAM`, tuned speed/pitch) for directional obstacles (`"object left/front/right"`, `"stop, left/front/right"`), camera objects (`"person left/front/right"`), low-battery alarms (`<= 20%`), and fall sirens over the `MAX98357A` I2S speaker (`haptic::AudioFeedback`).
+   - Latches fall emergency alarms continuously until acknowledged via the physical side button (`AXP202 PEK` on `GPIO 35`).
+   - Renders a 240×240 high-contrast status dashboard (`haptic::WatchUi`) with link status, graphical battery bar, live ToF distances, and emergency banners.
 
 ## Shared Protocol & Tools
 
