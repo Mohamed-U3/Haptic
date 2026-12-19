@@ -56,7 +56,8 @@ All three PlatformIO projects share the header-only binary protocol library at `
 - [x] **ESP32-S3 Hub**: 3× `VL53L1X` XSHUT driver, `MPU6500/MPU6050` direct I2C fall detector, non-blocking CAM UART link, ESP-NOW transmitter, descriptive `scanI2cBus()`, 10 Hz `TELEM:` JSON stream, and serial commands (`SCAN`, `REINIT_TOF`, `RESET_FALL`, `TEST_ALERT`). Verified live on real hardware (2× VL53L1X + MPU6500 + ESP-NOW 122/122 OK).
 - [x] **ESP32-CAM**: OV2640 hardware verified via live MJPEG stream (`cam_stream_test`). Built-in 100% offline **ESP-DL `HumanFaceDetectMSR01` CNN + 32×24 motion obstacle detector** (`espdl_detector.h/.cpp`, default `HAPTIC_CAM_DETECTOR_MODE=0`), **Wi-Fi Live Vision Inspector** (`cam_debug_web.h/.cpp`, SoftAP `Haptic-CAM`/`12345678` → `http://192.168.4.1/` with real-time green/orange bounding boxes, `/status` JSON, and Flash LED), plus Edge Impulse FOMO adapter (`mode=1`) and Mock UART test mode (`mode=2`).
 - [x] **Desktop Hardware Tester GUI**: `tools/gui_tester/haptic_tester.py`, `tools/run_gui_tester.cmd`, and standalone Windows release `tools/release/HapticTester.exe`.
-- [x] **DevOps & Docs**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), and `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`).
+- [x] **DevOps, Docs & Releases**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`), and `.github/workflows/release.yml` (automated GitHub Releases on any `v*` tag attaching all 3 `.bin` firmwares, `HapticTester-win64.exe`, and `haptic-docs.zip`). First official release tagged **`v1.0`**.
+- **Important Platform Pin**: All three `platformio.ini` files pin **`platform = espressif32@6.12.0`** (Arduino-ESP32 2.x). Do **not** unpin to 9.x / Arduino-ESP32 4.x, as `TTGO TWatch Library@1.4.2` and built-in `human_face_detect_msr01.hpp` require 6.12.0.
 - [x] **Phase 3 — LILYGO T-Watch-2020 V3** *(Hardware-Verified Live End-to-End)*:
   - Non-blocking directional & urgency vibration pattern engine (`haptic_feedback.h/.cpp` on `MOTOR_PIN = GPIO 4`: Left 1 pulse, Center 2 pulses, Right 3 pulses, Critical rapid burst, Fall SOS).
   - Offline I2S speaker (`MAX98357A` powered via `AXP202 LDO3`, `BCK=26, WS=25, DOUT=33`) with tuned `ESP8266SAM` (`SetSpeed(90)`, `SetPitch(60)`) speaking directional obstacles (`"object left/front/right"`, `"stop, left/front/right"`), camera detections (`"person left/front/right"`), low-battery chime + `"low battery"` (`<=20%`), and fall siren + `"emergency, fall detected"` (`audio_feedback.h/.cpp`).
@@ -88,4 +89,7 @@ doxygen Doxyfile
 tools\run_gui_tester.cmd
 # Or double-click standalone EXE (no Python required):
 tools\release\HapticTester.exe
+# Publish a new automated GitHub Release (builds all 3 bins + docs + GUI exe)
+git tag -a v1.1 -m "Haptic v1.1"
+git push github v1.1
 ```
