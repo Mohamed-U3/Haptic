@@ -54,7 +54,7 @@ All three PlatformIO projects share the header-only binary protocol library at `
 ### Completed & Hardware-Verified
 - [x] Full Git monorepo with 3 standalone PlatformIO projects + `shared/haptic_protocol` (packed structs + CRC-8 UART framing).
 - [x] **ESP32-S3 Hub**: 3× `VL53L1X` XSHUT driver, `MPU6500/MPU6050` direct I2C fall detector, non-blocking CAM UART link, ESP-NOW transmitter, descriptive `scanI2cBus()`, 10 Hz `TELEM:` JSON stream, and serial commands (`SCAN`, `REINIT_TOF`, `RESET_FALL`, `TEST_ALERT`). Verified live on real hardware (2× VL53L1X + MPU6500 + ESP-NOW 122/122 OK).
-- [x] **ESP32-CAM**: OV2640 hardware verified via live MJPEG stream (`cam_stream_test`). Edge Impulse FOMO adapter (`edge_impulse_detector.cpp`) + Mock UART test mode (`HAPTIC_CAM_MOCK_TEST=1`) verified end-to-end into ESP32-S3 & GUI Tester.
+- [x] **ESP32-CAM**: OV2640 hardware verified via live MJPEG stream (`cam_stream_test`). Built-in 100% offline **ESP-DL `HumanFaceDetectMSR01` CNN + 32×24 motion obstacle detector** (`espdl_detector.h/.cpp`, default `HAPTIC_CAM_DETECTOR_MODE=0`), plus Edge Impulse FOMO adapter (`mode=1`) and Mock UART test mode (`mode=2`).
 - [x] **Desktop Hardware Tester GUI**: `tools/gui_tester/haptic_tester.py`, `tools/run_gui_tester.cmd`, and standalone Windows release `tools/release/HapticTester.exe`.
 - [x] **DevOps & Docs**: `Doxyfile`, `docs/mainpage.md`, `.clang-format`, `.github/workflows/ci.yml` (3-board compile + native Unity tests), and `.github/workflows/docs.yml` (Doxygen + Graphviz → GitHub Pages on `master`).
 

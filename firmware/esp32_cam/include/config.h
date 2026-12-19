@@ -35,18 +35,20 @@ constexpr int kS3UartRxPin = 15;
 constexpr uint32_t kS3UartBaud = 115200;
 
 // --- Inference Loop Timing ---
-constexpr uint32_t kInferenceIntervalMs = 500;
+constexpr uint32_t kInferenceIntervalMs = 250;
 
 // --- Object Detection Mode ---
-// Set to 1 after placing your exported Edge Impulse Arduino library in firmware/esp32_cam/lib/
-#ifndef HAPTIC_CAM_USE_EDGE_IMPULSE
-#define HAPTIC_CAM_USE_EDGE_IMPULSE 0
+// 0 = Built-in ESP-DL Offline Person (CNN) + Motion Obstacle Detector (default, 100% offline)
+// 1 = Edge Impulse FOMO TinyML (after placing exported library in firmware/esp32_cam/lib/)
+// 2 = Mock UART Test Mode (cycles simulated objects every 2.5s)
+#ifndef HAPTIC_CAM_DETECTOR_MODE
+#define HAPTIC_CAM_DETECTOR_MODE 0
 #endif
 
-// When HAPTIC_CAM_USE_EDGE_IMPULSE is 0, set to 1 to cycle realistic mock detections
-// every 2.5 s so you can test the ESP32-CAM -> UART -> ESP32-S3 -> HapticTester.exe link.
-#ifndef HAPTIC_CAM_MOCK_TEST
-#define HAPTIC_CAM_MOCK_TEST 1
+#if HAPTIC_CAM_DETECTOR_MODE == 1
+#define HAPTIC_CAM_USE_EDGE_IMPULSE 1
+#else
+#define HAPTIC_CAM_USE_EDGE_IMPULSE 0
 #endif
 
 constexpr uint32_t kMockEmitIntervalMs = 2500;

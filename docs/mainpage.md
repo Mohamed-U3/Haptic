@@ -12,7 +12,10 @@ Welcome to the technical documentation for **Haptic**, a multi-MCU assistive wea
    - Streams 10 Hz `TELEM:` JSON telemetry and accepts interactive serial commands (`SCAN`, `REINIT_TOF`, `RESET_FALL`, `TEST_ALERT`) for the desktop hardware tester GUI (`tools/gui_tester/`).
 
 2. **ESP32-CAM Vision Node** (`firmware/esp32_cam`)
-   - Captures OV2640 RGB565 QVGA frames and exposes `haptic::IObjectDetector` with a ready-to-enable Edge Impulse FOMO TinyML adapter (`haptic::EdgeImpulseFomoDetector`) and a mock-detection UART test mode (`haptic::StubObjectDetector`).
+   - Captures OV2640 RGB565 240×240 frames and exposes `haptic::IObjectDetector` with three selectable modes (`HAPTIC_CAM_DETECTOR_MODE`):
+     - `0` *(default)*: `haptic::EspDlPersonMotionDetector` — 100% offline built-in `ESP-DL` `HumanFaceDetectMSR01` CNN for person detection + 32×24 frame-difference motion obstacle fallback.
+     - `1`: `haptic::EdgeImpulseFomoDetector` — custom multi-class Edge Impulse FOMO TinyML adapter.
+     - `2`: `haptic::StubObjectDetector` — mock-cycling UART pipeline tester.
    - Transmits CRC-8 framed detection packets over UART2 (`TX=GPIO 14`, `RX=GPIO 15`) to the ESP32-S3 hub.
 
 3. **LILYGO T-Watch-2020 V3 Wrist Unit** (`firmware/twatch_2020_v3`)

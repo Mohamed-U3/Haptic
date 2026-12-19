@@ -9,15 +9,18 @@
 #include "config.h"
 #include "detector.h"
 #include "edge_impulse_detector.h"
+#include "espdl_detector.h"
 #include "haptic_protocol.h"
 #include "s3_uart_link.h"
 
 namespace {
 
-#if HAPTIC_CAM_USE_EDGE_IMPULSE
+#if HAPTIC_CAM_DETECTOR_MODE == 0
+haptic::EspDlPersonMotionDetector g_detector;
+#elif HAPTIC_CAM_DETECTOR_MODE == 1
 haptic::EdgeImpulseFomoDetector g_detector;
 #else
-haptic::StubObjectDetector g_detector(HAPTIC_CAM_MOCK_TEST != 0);
+haptic::StubObjectDetector g_detector(true);
 #endif
 
 haptic::S3UartLink g_s3_link;
@@ -47,7 +50,7 @@ bool initCamera() {
     cfg.pin_reset = haptic::cam_config::kPinReset;
     cfg.xclk_freq_hz = 20000000;
     cfg.pixel_format = PIXFORMAT_RGB565;
-    cfg.frame_size = FRAMESIZE_QVGA;
+    cfg.frame_size = FRAMESIZE_240X240;
     cfg.jpeg_quality = 12;
     cfg.fb_count = psramFound() ? 2 : 1;
 
@@ -56,7 +59,7 @@ bool initCamera() {
         Serial.printf("[CAM] Camera init failed (0x%x)\n", err);
         return false;
     }
-    Serial.printf("[CAM] OV2640 initialized (RGB565 QVGA, PSRAM=%s).\n",
+    Serial.printf("[CAM] OV2640 initialized (RGB565 240x240, PSRAM=%s).\n",
                   psramFound() ? "YES" : "NO");
     return true;
 }
@@ -72,12 +75,12 @@ void setup() {
     g_camera_ready = initCamera();
     g_detector.begin();
 
-#if HAPTIC_CAM_USE_EDGE_IMPULSE
+#if HAPTIC_CAM_DETECTOR_MODE == 0
+    Serial.println("[CAM] Mode: ESP-DL Offline Person (CNN) + Motion Obstacle Detector");
+#elif HAPTIC_CAM_DETECTOR_MODE == 1
     Serial.println("[CAM] Mode: Edge Impulse FOMO TinyML (offline object detection)");
-#elif HAPTIC_CAM_MOCK_TEST
-    Serial.println("[CAM] Mode: MOCK TEST (sending simulated detections to ESP32-S3 every 2.5s)");
 #else
-    Serial.println("[CAM] Mode: Idle stub (set HAPTIC_CAM_USE_EDGE_IMPULSE=1 or HAPTIC_CAM_MOCK_TEST=1)");
+    Serial.println("[CAM] Mode: MOCK TEST (simulated detections every 2.5s)");
 #endif
 }
 
@@ -109,10 +112,14 @@ void loop() {
         pkt.timestamp_ms = now;
 
         const bool sent = g_s3_link.sendDetection(pkt);
-        Serial.printf("[CAM -> S3] Frame #%lu | %s (%u%%, x=%u) | infer=%lu ms | UART=%s\n",
+        const char* dir_str = (result.bbox_center_x < 85)    ? "left"
+                              : (result.bbox_center_x > 170) ? "right"
+                                                             : "center";
+        Serial.printf("[CAM -> S3] Frame #%lu | %s (%u%%) on %s (x=%u) | infer=%lu ms | UART=%s\n",
                       static_cast<unsigned long>(g_frame_count),
                       haptic::objectClassToString(result.object),
                       static_cast<unsigned>(result.confidence_pct),
+                      dir_str,
                       static_cast<unsigned>(result.bbox_center_x),
                       static_cast<unsigned long>(infer_ms),
                       sent ? "OK" : "FAIL");
