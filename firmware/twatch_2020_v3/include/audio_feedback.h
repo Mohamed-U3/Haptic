@@ -65,6 +65,11 @@ public:
      */
     void playFallEmergencyAlarm();
 
+    /**
+     * @brief Plays a descending low-battery chime and speaks "low battery".
+     */
+    void playLowBatteryAlarm();
+
 private:
     void playTone(float freq_hz, uint16_t duration_ms, float amplitude = 0.45f);
 

@@ -31,6 +31,8 @@ bool AudioFeedback::begin(TTGOClass* watch) {
 
     sam_ = new ESP8266SAM();
     sam_->SetVoice(ESP8266SAM::VOICE_SAM);
+    sam_->SetSpeed(90);  // Slightly slower than default (72) for clearer articulation
+    sam_->SetPitch(60);
 
     ready_ = true;
     Serial.printf("[Audio] I2S MAX98357A ready (BCK=%d, WS=%d, DOUT=%d)\n",
@@ -58,7 +60,7 @@ void AudioFeedback::announceObject(ObjectClass obj, DirectionZone dir, uint32_t 
     char phrase[48];
     const char* dir_word = (dir == DirectionZone::kLeft)    ? "left"
                            : (dir == DirectionZone::kRight) ? "right"
-                                                            : "ahead";
+                                                            : "front";
     snprintf(phrase, sizeof(phrase), "%s %s", objectClassToString(obj), dir_word);
     speak(phrase);
 }
@@ -81,13 +83,13 @@ void AudioFeedback::announceProximity(DirectionZone dir, ProximityZone zone, uin
 
         const char* dir_word = (dir == DirectionZone::kLeft)    ? "left"
                                : (dir == DirectionZone::kRight) ? "right"
-                                                                : "ahead";
+                                                                : "front";
         char phrase[48];
         if (zone == ProximityZone::kCritical) {
             playTone(1500.0f, 70, 0.55f);
-            snprintf(phrase, sizeof(phrase), "stop, obstacle %s", dir_word);
+            snprintf(phrase, sizeof(phrase), "stop, %s", dir_word);
         } else {
-            snprintf(phrase, sizeof(phrase), "obstacle %s", dir_word);
+            snprintf(phrase, sizeof(phrase), "object %s", dir_word);
         }
         speak(phrase);
     } else {
@@ -126,6 +128,16 @@ void AudioFeedback::playFallEmergencyAlarm() {
         playTone(950.0f, 140, 0.65f);
     }
     speak("emergency, fall detected");
+}
+
+void AudioFeedback::playLowBatteryAlarm() {
+    if (!ready_) {
+        return;
+    }
+    playTone(880.0f, 110, 0.45f);
+    delay(40);
+    playTone(520.0f, 160, 0.45f);
+    speak("low battery");
 }
 
 void AudioFeedback::playTone(float freq_hz, uint16_t duration_ms, float amplitude) {

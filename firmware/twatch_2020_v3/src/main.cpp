@@ -19,6 +19,9 @@ haptic::EspNowReceiver g_receiver;
 haptic::HapticFeedback g_haptics;
 haptic::AudioFeedback g_audio;
 haptic::WatchUi g_ui;
+uint32_t g_last_batt_poll_ms = 0;
+uint32_t g_last_low_batt_warn_ms = 0;
+bool g_low_batt_warned_once = false;
 
 void handleAlert(const haptic::WatchAlertPacket& pkt, uint32_t now_ms) {
     g_ui.onAlert(pkt, now_ms);
@@ -92,5 +95,26 @@ void loop() {
 
     g_haptics.tick(now);
     g_ui.tick(now);
+
+    // Periodic low-battery check (speaks "low battery" every 60s when <= 20% and not charging)
+    if (g_watch && g_watch->power &&
+        (now - g_last_batt_poll_ms) >= haptic::twatch_config::kBatteryPollIntervalMs) {
+        g_last_batt_poll_ms = now;
+        const int batt = g_watch->power->getBattPercentage();
+        const bool charging = g_watch->power->isChargeing();
+        if (!charging && batt >= 0 && batt <= haptic::twatch_config::kLowBatteryThresholdPct) {
+            if (!g_low_batt_warned_once ||
+                (now - g_last_low_batt_warn_ms) >= haptic::twatch_config::kLowBatteryWarnIntervalMs) {
+                g_low_batt_warned_once = true;
+                g_last_low_batt_warn_ms = now;
+                Serial.printf("[Battery] LOW BATTERY (%d%%)! Playing audio warning.\n", batt);
+                g_haptics.play(haptic::HapticPattern::kCenterDouble, 200);
+                g_audio.playLowBatteryAlarm();
+            }
+        } else if (charging || batt > (haptic::twatch_config::kLowBatteryThresholdPct + 3)) {
+            g_low_batt_warned_once = false;
+        }
+    }
+
     delay(5);
 }

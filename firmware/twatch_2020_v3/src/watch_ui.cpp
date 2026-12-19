@@ -64,15 +64,43 @@ void WatchUi::tick(uint32_t now_ms) {
 
     TFT_eSPI* tft = watch_->tft;
     const bool linked = has_packet_ && ((now_ms - last_rx_ms_) < twatch_config::kLinkTimeoutMs);
-    const int batt = watch_->power ? watch_->power->getBattPercentage() : -1;
+    int batt = watch_->power ? watch_->power->getBattPercentage() : 0;
+    if (batt < 0) batt = 0;
+    if (batt > 100) batt = 100;
+    const bool charging = watch_->power ? watch_->power->isChargeing() : false;
+    const bool low_batt = (!charging && batt <= twatch_config::kLowBatteryThresholdPct);
 
-    // Top-right battery & link indicator
-    tft->fillRect(120, 8, 114, 28, kColBg);
-    tft->setTextDatum(TR_DATUM);
+    // Top-right: link dot + battery percentage + graphical battery bar
+    tft->fillRect(108, 6, 128, 32, kColBg);
+
+    // Link status dot + label
+    tft->fillCircle(116, 21, 4, linked ? TFT_GREEN : TFT_RED);
+    tft->setTextDatum(TL_DATUM);
     tft->setTextColor(linked ? TFT_GREEN : TFT_RED, kColBg);
-    char hdr[24];
-    snprintf(hdr, sizeof(hdr), "%s %d%%", linked ? "LINK" : "WAIT", batt >= 0 ? batt : 0);
-    tft->drawString(hdr, 230, 12, 2);
+    tft->drawString(linked ? "LN" : "--", 124, 13, 2);
+
+    // Battery percentage text
+    const uint16_t batt_col = charging      ? kColAccent
+                              : (batt <= 20) ? TFT_RED
+                              : (batt <= 50) ? TFT_YELLOW
+                                             : TFT_GREEN;
+    tft->setTextDatum(TR_DATUM);
+    tft->setTextColor(batt_col, kColBg);
+    char pct_str[10];
+    snprintf(pct_str, sizeof(pct_str), "%d%%", batt);
+    tft->drawString(pct_str, 188, 13, 2);
+
+    // Graphical battery body (x=192..228, y=13..29) + terminal nub
+    constexpr int kBx = 192;
+    constexpr int kBy = 13;
+    constexpr int kBw = 36;
+    constexpr int kBh = 16;
+    tft->drawRoundRect(kBx, kBy, kBw, kBh, 3, TFT_WHITE);
+    tft->fillRect(kBx + kBw, kBy + 4, 3, kBh - 8, TFT_WHITE);
+    const int fill_w = ((kBw - 4) * batt) / 100;
+    if (fill_w > 0) {
+        tft->fillRect(kBx + 2, kBy + 2, fill_w, kBh - 4, batt_col);
+    }
 
     // Emergency Fall Banner OR Normal Object/Zone Banner
     const bool emergency = linked && (last_pkt_.fall_state == FallState::kFallConfirmed ||
@@ -136,13 +164,18 @@ void WatchUi::tick(uint32_t now_ms) {
         tft->drawString("mm", x + 35, 174, 1);
     }
 
-    // Footer status line
-    tft->fillRect(10, 204, 220, 28, kColBg);
+    // Footer status line (or LOW BATTERY alert banner)
+    tft->fillRect(10, 204, 220, 28, low_batt ? TFT_RED : kColBg);
     tft->setTextDatum(MC_DATUM);
-    tft->setTextColor(kColMuted, kColBg);
-    char foot[32];
-    snprintf(foot, sizeof(foot), "ESP-NOW Seq #%u", linked ? last_pkt_.sequence_num : 0U);
-    tft->drawString(foot, 120, 218, 2);
+    if (low_batt) {
+        tft->setTextColor(TFT_WHITE, TFT_RED);
+        tft->drawString("LOW BATTERY - CHARGE!", 120, 218, 2);
+    } else {
+        tft->setTextColor(kColMuted, kColBg);
+        char foot[32];
+        snprintf(foot, sizeof(foot), "ESP-NOW Seq #%u", linked ? last_pkt_.sequence_num : 0U);
+        tft->drawString(foot, 120, 218, 2);
+    }
 }
 
 }  // namespace haptic

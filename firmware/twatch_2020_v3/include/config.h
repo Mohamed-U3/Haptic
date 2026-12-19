@@ -20,6 +20,11 @@ constexpr uint32_t kObjectSpeakCooldownMs = 2500;  ///< Min gap between spoken o
 constexpr uint32_t kProxSpeakCooldownMs = 2000;    ///< Min gap between spoken obstacle alerts.
 constexpr uint32_t kProxBeepCooldownMs = 600;      ///< Min gap between proximity alarm beeps.
 
+// --- Battery Monitoring ---
+constexpr int kLowBatteryThresholdPct = 20;         ///< Trigger low-battery alert at/below 20%.
+constexpr uint32_t kLowBatteryWarnIntervalMs = 60000; ///< Repeat low-battery audio every 60 s.
+constexpr uint32_t kBatteryPollIntervalMs = 5000;   ///< Check AXP202 battery every 5 s.
+
 // --- Display & Link Settings ---
 constexpr uint8_t kDisplayBrightness = 140;        ///< TFT backlight (0 .. 255).
 constexpr uint32_t kLinkTimeoutMs = 12000;         ///< Headset considered disconnected after 12 s.
