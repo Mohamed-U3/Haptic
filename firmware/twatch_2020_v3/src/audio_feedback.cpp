@@ -63,6 +63,38 @@ void AudioFeedback::announceObject(ObjectClass obj, DirectionZone dir, uint32_t 
     speak(phrase);
 }
 
+void AudioFeedback::announceProximity(DirectionZone dir, ProximityZone zone, uint32_t now_ms) {
+    if (!ready_ || zone < ProximityZone::kMedium) {
+        return;
+    }
+
+    const bool dir_changed = (dir != last_prox_dir_);
+    const bool escalated_critical =
+        (zone == ProximityZone::kCritical && last_prox_zone_ != ProximityZone::kCritical);
+    const bool cooldown_elapsed =
+        (now_ms - last_prox_speak_ms_) >= twatch_config::kProxSpeakCooldownMs;
+
+    if (dir_changed || escalated_critical || cooldown_elapsed) {
+        last_prox_speak_ms_ = now_ms;
+        last_prox_dir_ = dir;
+        last_prox_zone_ = zone;
+
+        const char* dir_word = (dir == DirectionZone::kLeft)    ? "left"
+                               : (dir == DirectionZone::kRight) ? "right"
+                                                                : "ahead";
+        char phrase[48];
+        if (zone == ProximityZone::kCritical) {
+            playTone(1500.0f, 70, 0.55f);
+            snprintf(phrase, sizeof(phrase), "stop, obstacle %s", dir_word);
+        } else {
+            snprintf(phrase, sizeof(phrase), "obstacle %s", dir_word);
+        }
+        speak(phrase);
+    } else {
+        playProximityBeep(zone, now_ms);
+    }
+}
+
 void AudioFeedback::playProximityBeep(ProximityZone zone, uint32_t now_ms) {
     if (!ready_ || zone < ProximityZone::kMedium) {
         return;

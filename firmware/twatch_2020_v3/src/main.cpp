@@ -39,7 +39,7 @@ void handleAlert(const haptic::WatchAlertPacket& pkt, uint32_t now_ms) {
             const haptic::HapticPattern pat =
                 haptic::HapticFeedback::selectPattern(pkt.direction, pkt.proximity_zone, pkt.type);
             g_haptics.play(pat, pkt.priority);
-            g_audio.playProximityBeep(pkt.proximity_zone, now_ms);
+            g_audio.announceProximity(pkt.direction, pkt.proximity_zone, now_ms);
             break;
         }
 

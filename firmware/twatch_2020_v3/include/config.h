@@ -17,6 +17,7 @@ namespace haptic::twatch_config {
 // --- Speaker Audio Settings (MAX98357A over I2S) ---
 constexpr float kSpeakerGain = 1.6f;               ///< Output volume gain (0.0 .. 3.9).
 constexpr uint32_t kObjectSpeakCooldownMs = 2500;  ///< Min gap between spoken object alerts.
+constexpr uint32_t kProxSpeakCooldownMs = 2000;    ///< Min gap between spoken obstacle alerts.
 constexpr uint32_t kProxBeepCooldownMs = 600;      ///< Min gap between proximity alarm beeps.
 
 // --- Display & Link Settings ---

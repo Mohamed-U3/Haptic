@@ -42,6 +42,18 @@ public:
     void announceObject(ObjectClass obj, DirectionZone dir, uint32_t now_ms);
 
     /**
+     * @brief Speaks directional obstacle warning ("obstacle left/ahead/right" or "stop, obstacle ...").
+     *
+     * Uses a smart cooldown that resets immediately when direction changes or urgency escalates
+     * to kCritical, falling back to proximity beeps between spoken announcements.
+     *
+     * @param dir DirectionZone of closest ToF obstacle.
+     * @param zone ProximityZone (kMedium, kNear, kCritical).
+     * @param now_ms Current millis() timestamp.
+     */
+    void announceProximity(DirectionZone dir, ProximityZone zone, uint32_t now_ms);
+
+    /**
      * @brief Plays an audible proximity warning beep (higher pitch = closer obstacle).
      * @param zone ProximityZone (kMedium, kNear, kCritical).
      * @param now_ms Current millis() timestamp.
@@ -60,7 +72,10 @@ private:
     ESP8266SAM* sam_ = nullptr;
     bool ready_ = false;
     uint32_t last_speak_ms_ = 0;
+    uint32_t last_prox_speak_ms_ = 0;
     uint32_t last_beep_ms_ = 0;
+    DirectionZone last_prox_dir_ = DirectionZone::kAll;
+    ProximityZone last_prox_zone_ = ProximityZone::kClear;
 };
 
 }  // namespace haptic
