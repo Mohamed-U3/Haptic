@@ -52,6 +52,13 @@ void WatchUi::onAlert(const WatchAlertPacket& pkt, uint32_t now_ms) {
     dirty_ = true;
 }
 
+void WatchUi::setFallAlarmLatched(bool latched) {
+    if (fall_latched_ != latched) {
+        fall_latched_ = latched;
+        dirty_ = true;
+    }
+}
+
 void WatchUi::tick(uint32_t now_ms) {
     if (!watch_ || !watch_->tft) {
         return;
@@ -103,8 +110,9 @@ void WatchUi::tick(uint32_t now_ms) {
     }
 
     // Emergency Fall Banner OR Normal Object/Zone Banner
-    const bool emergency = linked && (last_pkt_.fall_state == FallState::kFallConfirmed ||
-                                      last_pkt_.type == AlertType::kFallEmergency);
+    const bool emergency = fall_latched_ ||
+                           (linked && (last_pkt_.fall_state == FallState::kFallConfirmed ||
+                                       last_pkt_.type == AlertType::kFallEmergency));
     const uint16_t banner_col = emergency ? TFT_RED : kColCard;
     tft->fillRoundRect(10, 44, 220, 62, 8, banner_col);
     tft->setTextDatum(MC_DATUM);
@@ -112,7 +120,7 @@ void WatchUi::tick(uint32_t now_ms) {
     if (emergency) {
         tft->setTextColor(TFT_WHITE, TFT_RED);
         tft->drawString("FALL DETECTED!", 120, 66, 4);
-        tft->drawString("EMERGENCY ALERT", 120, 92, 2);
+        tft->drawString("PRESS BTN TO STOP", 120, 92, 2);
     } else if (!linked) {
         tft->setTextColor(kColMuted, kColCard);
         tft->drawString("Waiting for Headset...", 120, 75, 2);

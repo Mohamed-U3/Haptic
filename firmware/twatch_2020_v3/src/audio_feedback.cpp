@@ -119,14 +119,17 @@ void AudioFeedback::playProximityBeep(ProximityZone zone, uint32_t now_ms) {
     }
 }
 
-void AudioFeedback::playFallEmergencyAlarm() {
+void AudioFeedback::playFallEmergencyAlarm(const volatile bool* cancel_flag) {
     if (!ready_) {
         return;
     }
     for (int i = 0; i < 3; ++i) {
+        if (cancel_flag && *cancel_flag) return;
         playTone(1400.0f, 140, 0.65f);
+        if (cancel_flag && *cancel_flag) return;
         playTone(950.0f, 140, 0.65f);
     }
+    if (cancel_flag && *cancel_flag) return;
     speak("emergency, fall detected");
 }
 

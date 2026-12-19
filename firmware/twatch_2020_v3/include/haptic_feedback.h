@@ -44,6 +44,11 @@ public:
     void play(HapticPattern pattern, uint8_t priority = 128);
 
     /**
+     * @brief Immediately stops any active vibration pattern and turns off the motor.
+     */
+    void stop();
+
+    /**
      * @brief Maps a DirectionZone and ProximityZone to an appropriate HapticPattern.
      */
     static HapticPattern selectPattern(DirectionZone dir, ProximityZone prox, AlertType type);

@@ -62,8 +62,9 @@ public:
 
     /**
      * @brief Plays a loud 2-tone siren and speaks "emergency, fall detected".
+     * @param cancel_flag Optional volatile flag (e.g. side button IRQ); aborts siren immediately if true.
      */
-    void playFallEmergencyAlarm();
+    void playFallEmergencyAlarm(const volatile bool* cancel_flag = nullptr);
 
     /**
      * @brief Plays a descending low-battery chime and speaks "low battery".

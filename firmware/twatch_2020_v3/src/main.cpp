@@ -14,25 +14,76 @@
 
 namespace {
 
+constexpr uint32_t kFallAlarmRepeatMs = 2200;
+
 TTGOClass* g_watch = nullptr;
 haptic::EspNowReceiver g_receiver;
 haptic::HapticFeedback g_haptics;
 haptic::AudioFeedback g_audio;
 haptic::WatchUi g_ui;
+
+volatile bool g_axp_irq = false;
+bool g_fall_alarm_latched = false;
+uint32_t g_last_fall_alarm_ms = 0;
+
 uint32_t g_last_batt_poll_ms = 0;
 uint32_t g_last_low_batt_warn_ms = 0;
 bool g_low_batt_warned_once = false;
 
+void IRAM_ATTR onAxpIrq() {
+    g_axp_irq = true;
+}
+
+bool checkSideButtonPressed() {
+    if (!g_axp_irq || !g_watch || !g_watch->power) {
+        return false;
+    }
+    g_axp_irq = false;
+    g_watch->power->readIRQ();
+    const bool pressed =
+        g_watch->power->isPEKShortPressIRQ() || g_watch->power->isPEKLongtPressIRQ();
+    g_watch->power->clearIRQ();
+    return pressed;
+}
+
+void triggerFallAlarm(uint32_t now_ms) {
+    if (!g_fall_alarm_latched) {
+        Serial.println("[T-Watch] EMERGENCY: Fall alarm LATCHED until side button is pressed!");
+    }
+    g_fall_alarm_latched = true;
+    g_ui.setFallAlarmLatched(true);
+    g_ui.tick(now_ms);  // Immediately show red FALL DETECTED / PRESS BTN TO STOP banner
+    g_last_fall_alarm_ms = now_ms;
+    g_haptics.play(haptic::HapticPattern::kFallEmergency, 255);
+    g_audio.playFallEmergencyAlarm(&g_axp_irq);
+}
+
+void clearFallAlarm(uint32_t now_ms) {
+    g_fall_alarm_latched = false;
+    g_haptics.stop();
+    g_ui.setFallAlarmLatched(false);
+    g_ui.tick(now_ms);
+    Serial.println("[T-Watch] Side button pressed — Fall emergency alarm SILENCED.");
+    g_audio.speak("alarm off");
+}
+
 void handleAlert(const haptic::WatchAlertPacket& pkt, uint32_t now_ms) {
     g_ui.onAlert(pkt, now_ms);
 
-    switch (pkt.type) {
-        case haptic::AlertType::kFallEmergency:
-            Serial.println("[T-Watch] EMERGENCY: Fall detected! Triggering SOS & alarm.");
-            g_haptics.play(haptic::HapticPattern::kFallEmergency, 255);
-            g_audio.playFallEmergencyAlarm();
-            break;
+    if (pkt.type == haptic::AlertType::kFallEmergency ||
+        pkt.fall_state == haptic::FallState::kFallConfirmed) {
+        if (!g_fall_alarm_latched) {
+            triggerFallAlarm(now_ms);
+        }
+        return;
+    }
 
+    // While fall emergency is latched, suppress lower-priority alerts until acknowledged.
+    if (g_fall_alarm_latched) {
+        return;
+    }
+
+    switch (pkt.type) {
         case haptic::AlertType::kProximity: {
             Serial.printf("[T-Watch] Obstacle %s (zone=%u, L=%u C=%u R=%u mm)\n",
                           haptic::directionToString(pkt.direction),
@@ -75,6 +126,12 @@ void setup() {
     g_watch = TTGOClass::getWatch();
     g_watch->begin();
 
+    // Configure side crown button interrupt (AXP202 PEK -> GPIO 35)
+    pinMode(AXP202_INT, INPUT_PULLUP);
+    attachInterrupt(AXP202_INT, onAxpIrq, FALLING);
+    g_watch->power->enableIRQ(AXP202_PEK_SHORTPRESS_IRQ | AXP202_PEK_LONGPRESS_IRQ, true);
+    g_watch->power->clearIRQ();
+
     g_haptics.begin(g_watch);
     g_audio.begin(g_watch);
     g_ui.begin(g_watch);
@@ -88,6 +145,19 @@ void setup() {
 void loop() {
     const uint32_t now = millis();
 
+    // 1. Check physical side button first (silences latched fall alarm immediately)
+    if (checkSideButtonPressed()) {
+        if (g_fall_alarm_latched) {
+            clearFallAlarm(now);
+        }
+    }
+
+    // 2. Keep repeating fall alarm continuously until user presses the side button
+    if (g_fall_alarm_latched && (now - g_last_fall_alarm_ms) >= kFallAlarmRepeatMs) {
+        triggerFallAlarm(now);
+    }
+
+    // 3. Process incoming ESP-NOW alerts from ESP32-S3 headset hub
     haptic::WatchAlertPacket pkt{};
     if (g_receiver.takeLatestAlert(pkt)) {
         handleAlert(pkt, now);
@@ -96,8 +166,8 @@ void loop() {
     g_haptics.tick(now);
     g_ui.tick(now);
 
-    // Periodic low-battery check (speaks "low battery" every 60s when <= 20% and not charging)
-    if (g_watch && g_watch->power &&
+    // 4. Periodic low-battery check (suppressed during active fall emergency)
+    if (!g_fall_alarm_latched && g_watch && g_watch->power &&
         (now - g_last_batt_poll_ms) >= haptic::twatch_config::kBatteryPollIntervalMs) {
         g_last_batt_poll_ms = now;
         const int batt = g_watch->power->getBattPercentage();

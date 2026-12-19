@@ -106,6 +106,14 @@ void HapticFeedback::play(HapticPattern pattern, uint8_t priority) {
     setMotor(active_steps_[0].motor_on);
 }
 
+void HapticFeedback::stop() {
+    setMotor(false);
+    active_steps_ = nullptr;
+    step_count_ = 0;
+    step_idx_ = 0;
+    active_priority_ = 0;
+}
+
 void HapticFeedback::tick(uint32_t now_ms) {
     if (!active_steps_) {
         return;

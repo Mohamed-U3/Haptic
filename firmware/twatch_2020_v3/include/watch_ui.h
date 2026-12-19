@@ -33,6 +33,12 @@ public:
     void onAlert(const WatchAlertPacket& pkt, uint32_t now_ms);
 
     /**
+     * @brief Latches or clears the red Fall Emergency banner until the user presses the side button.
+     * @param latched true while fall alarm is actively ringing.
+     */
+    void setFallAlarmLatched(bool latched);
+
+    /**
      * @brief Periodically refreshes dynamic fields (link state, battery, distances, alerts).
      * @param now_ms Current millis() timestamp.
      */
@@ -44,6 +50,7 @@ private:
     TTGOClass* watch_ = nullptr;
     WatchAlertPacket last_pkt_{};
     bool has_packet_ = false;
+    bool fall_latched_ = false;
     bool dirty_ = true;
     uint32_t last_rx_ms_ = 0;
     uint32_t last_draw_ms_ = 0;
