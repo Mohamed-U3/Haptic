@@ -6,6 +6,7 @@
 #include <Arduino.h>
 #include <esp_camera.h>
 
+#include "cam_debug_web.h"
 #include "config.h"
 #include "detector.h"
 #include "edge_impulse_detector.h"
@@ -24,6 +25,9 @@ haptic::StubObjectDetector g_detector(true);
 #endif
 
 haptic::S3UartLink g_s3_link;
+#if HAPTIC_CAM_WEB_DEBUG
+haptic::CamDebugWeb g_web_debug;
+#endif
 bool g_camera_ready = false;
 uint32_t g_last_capture_ms = 0;
 uint32_t g_frame_count = 0;
@@ -74,6 +78,9 @@ void setup() {
     g_s3_link.begin();
     g_camera_ready = initCamera();
     g_detector.begin();
+#if HAPTIC_CAM_WEB_DEBUG
+    g_web_debug.begin();
+#endif
 
 #if HAPTIC_CAM_DETECTOR_MODE == 0
     Serial.println("[CAM] Mode: ESP-DL Offline Person (CNN) + Motion Obstacle Detector");
@@ -101,8 +108,8 @@ void loop() {
     const uint32_t t0 = millis();
     const haptic::DetectionResult result = g_detector.detect(fb);
     const uint32_t infer_ms = millis() - t0;
-    esp_camera_fb_return(fb);
 
+    bool sent = false;
     if (result.found) {
         haptic::CamDetectionPacket pkt{};
         pkt.version = haptic::kProtocolVersion;
@@ -111,7 +118,7 @@ void loop() {
         pkt.bbox_center_x = result.bbox_center_x;
         pkt.timestamp_ms = now;
 
-        const bool sent = g_s3_link.sendDetection(pkt);
+        sent = g_s3_link.sendDetection(pkt);
         const char* dir_str = (result.bbox_center_x < 85)    ? "left"
                               : (result.bbox_center_x > 170) ? "right"
                                                              : "center";
@@ -124,4 +131,9 @@ void loop() {
                       static_cast<unsigned long>(infer_ms),
                       sent ? "OK" : "FAIL");
     }
+
+#if HAPTIC_CAM_WEB_DEBUG
+    g_web_debug.publishFrame(fb, result, infer_ms, g_frame_count, sent);
+#endif
+    esp_camera_fb_return(fb);
 }

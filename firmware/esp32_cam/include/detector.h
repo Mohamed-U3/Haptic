@@ -23,6 +23,11 @@ struct DetectionResult {
     ObjectClass object = ObjectClass::kUnknown;
     uint8_t confidence_pct = 0;
     uint8_t bbox_center_x = 128;  ///< Normalized 0 (left) .. 128 (center) .. 255 (right).
+    bool has_box = false;         ///< True if pixel bounding box coordinates below are valid.
+    int16_t box_x1 = 0;
+    int16_t box_y1 = 0;
+    int16_t box_x2 = 0;
+    int16_t box_y2 = 0;
 };
 
 /**

@@ -54,6 +54,19 @@ constexpr uint32_t kInferenceIntervalMs = 250;
 constexpr uint32_t kMockEmitIntervalMs = 2500;
 constexpr uint8_t kMinDetectionConfidencePct = 60;
 
+// --- Onboard Flash LED & Live Wi-Fi Detection Inspector ---
+constexpr int kPinFlashLed = 4;
+
+// Set to 1 to broadcast a Wi-Fi AP ("Haptic-CAM" / "12345678") and stream live
+// annotated video + detection telemetry at http://192.168.4.1/ while running detection.
+// Set to 0 for headless battery-saving headset operation.
+#ifndef HAPTIC_CAM_WEB_DEBUG
+#define HAPTIC_CAM_WEB_DEBUG 1
+#endif
+
+constexpr const char* kDebugApSsid = "Haptic-CAM";
+constexpr const char* kDebugApPass = "12345678";
+
 }  // namespace haptic::cam_config
 
 #endif  // HAPTIC_CAM_CONFIG_H

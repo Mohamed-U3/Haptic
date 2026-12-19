@@ -67,6 +67,11 @@ DetectionResult EspDlPersonMotionDetector::detect(const camera_fb_t* fb) {
                 if (conf > 99) conf = 99;
                 best.confidence_pct = static_cast<uint8_t>(conf);
                 best.bbox_center_x = static_cast<uint8_t>((clamped_cx * 255) / static_cast<int>(fb->width));
+                best.has_box = true;
+                best.box_x1 = static_cast<int16_t>(r.box[0]);
+                best.box_y1 = static_cast<int16_t>(r.box[1]);
+                best.box_x2 = static_cast<int16_t>(r.box[2]);
+                best.box_y2 = static_cast<int16_t>(r.box[3]);
             }
         }
     }
@@ -87,6 +92,10 @@ DetectionResult EspDlPersonMotionDetector::detectMotion(const camera_fb_t* fb) {
 
     int moving_cells = 0;
     int weighted_x_sum = 0;
+    int min_gx = kGridW;
+    int max_gx = 0;
+    int min_gy = kGridH;
+    int max_gy = 0;
 
     for (int gy = 0; gy < kGridH; ++gy) {
         const int sy = (gy * h) / kGridH;
@@ -107,6 +116,10 @@ DetectionResult EspDlPersonMotionDetector::detectMotion(const camera_fb_t* fb) {
                 if (diff >= kPixelDiffThreshold) {
                     ++moving_cells;
                     weighted_x_sum += gx;
+                    if (gx < min_gx) min_gx = gx;
+                    if (gx > max_gx) max_gx = gx;
+                    if (gy < min_gy) min_gy = gy;
+                    if (gy > max_gy) max_gy = gy;
                 }
             }
             prev_luma_[cell] = luma;
@@ -122,6 +135,11 @@ DetectionResult EspDlPersonMotionDetector::detectMotion(const camera_fb_t* fb) {
         int conf = 60 + (moving_cells * 35) / 180;
         if (conf > 95) conf = 95;
         res.confidence_pct = static_cast<uint8_t>(conf);
+        res.has_box = true;
+        res.box_x1 = static_cast<int16_t>((min_gx * w) / kGridW);
+        res.box_y1 = static_cast<int16_t>((min_gy * h) / kGridH);
+        res.box_x2 = static_cast<int16_t>(((max_gx + 1) * w) / kGridW);
+        res.box_y2 = static_cast<int16_t>(((max_gy + 1) * h) / kGridH);
     }
     return res;
 }
